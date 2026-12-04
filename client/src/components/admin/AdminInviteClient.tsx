@@ -41,7 +41,7 @@ export function AdminInviteClient({
       </div>
       <div className="glass w-full max-w-md rounded-3xl p-8 text-center">
         <div className="ii-border mx-auto h-16 w-16 overflow-hidden rounded-2xl border">
-          <BrandLogo className="h-full w-full" alt="THE NEXT MIND" />
+          <BrandLogo className="h-full w-full" alt="IDEATE & INNOVATE" />
         </div>
         <h1 className="ii-heading font-display mt-6 text-2xl font-semibold">Admin invitation</h1>
         {!inviteValidation.valid ? (

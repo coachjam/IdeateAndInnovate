@@ -1,6 +1,6 @@
-# THE NEXT MIND
+# IDEATE & INNOVATE
 
-THE NEXT MIND is a registration and administration platform for the AI for Students initiative. It provides a guided public registration experience, administrator review tools, invitation-based administrator access, centralized email automation, notifications, audit history, and secure account management.
+IDEATE & INNOVATE (organised by Aurelith) is a cohort registration and administration platform. It provides a guided public registration experience, cohort directory, administrator review tools, invitation-based administrator access, centralized email automation, notifications, audit history, and secure account management.
 
 ## Authentication
 

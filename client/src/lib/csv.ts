@@ -16,6 +16,6 @@ export function downloadCsv(filename: string, csv: string) {
 }
 
 export const registrationsCsv = (rows: any[]) => toCsv(rows, [
-  ["ID", r => r.id], ["Program", r => r.programTitle ?? "(general)"], ["First name", r => r.firstName], ["Last name", r => r.lastName], ["Email", r => r.email],
+  ["ID", r => r.id], ["Cohort", r => r.programTitle ?? "(general)"], ["First name", r => r.firstName], ["Last name", r => r.lastName], ["Email", r => r.email],
   ["WhatsApp", r => r.normalizedWhatsapp], ["Country", r => r.country], ["Class / level", r => r.classLevel], ["School", r => r.school], ["Status", r => r.status], ["Registered at (UTC)", r => r.createdAt],
 ]);

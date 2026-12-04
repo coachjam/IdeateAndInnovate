@@ -7,7 +7,7 @@ const program = { slug: "a-b", title: 'Talk "AI" <live>', shortDescription: "Sho
 describe("seo", () => {
   it("replaces old tags, escapes values and keeps unrelated tags", () => {
     const html = applyMeta(template, programMeta("https://x.test", program));
-    expect(html).toContain("<title>Talk &quot;AI&quot; &lt;live&gt; — THE NEXT MIND</title>");
+    expect(html).toContain("<title>Talk &quot;AI&quot; &lt;live&gt; — IDEATE &amp; INNOVATE</title>");
     expect(html.match(/og:title/g)?.length).toBe(1);
     expect(html).toContain('name="viewport"');
     expect(html).toContain('property="og:image" content="https://x.test/cover.png"');

@@ -12,7 +12,8 @@ type ThemeContextValue = {
 
 const ThemeContext = createContext<ThemeContextValue | undefined>(undefined);
 
-const STORAGE_KEY = "next-mind-theme";
+const STORAGE_KEY = "ii-theme";
+const LEGACY_STORAGE_KEY = "next-mind-theme";
 
 export function ThemeProvider({
   children,
@@ -25,7 +26,9 @@ export function ThemeProvider({
 
   useEffect(() => {
     try {
-      const stored = window.localStorage.getItem(STORAGE_KEY);
+      const stored =
+        window.localStorage.getItem(STORAGE_KEY) ??
+        window.localStorage.getItem(LEGACY_STORAGE_KEY);
       if (stored === "light" || stored === "dark") {
         setThemeState(stored);
       }

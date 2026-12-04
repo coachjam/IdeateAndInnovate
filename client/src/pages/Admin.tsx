@@ -147,7 +147,7 @@ function AdminShell({ tab, setTab, user, logout }: { tab: string; setTab: (x: st
   const items = [
     { id: "dashboard", label: "Dashboard", icon: LayoutDashboard },
     { id: "requests", label: "Requests", icon: Users },
-    { id: "programs", label: "Programs", icon: CalendarDays },
+    { id: "programs", label: "Cohorts", icon: CalendarDays },
     { id: "speakers", label: "Speakers", icon: Mic },
     { id: "site", label: "Site & links", icon: Globe },
     { id: "inbox", label: "Inbox", icon: Inbox },
@@ -163,11 +163,11 @@ function AdminShell({ tab, setTab, user, logout }: { tab: string; setTab: (x: st
       <aside className={`ii-sidebar-surface fixed inset-y-0 left-0 z-30 flex flex-col overflow-hidden border-r backdrop-blur-xl transition-all duration-200 lg:translate-x-0 ${collapsed ? "w-16 p-3" : "w-72 p-5"} ${mobileOpen ? "translate-x-0" : "-translate-x-full"}`}>
         <div className={`flex shrink-0 items-center ${collapsed ? "justify-center border-b-0 pb-0" : "ii-border gap-3 border-b pb-6"}`}>
           <div className="ii-border h-10 w-10 shrink-0 overflow-hidden rounded-xl border">
-            <BrandLogo className="h-full w-full" alt="THE NEXT MIND" />
+            <BrandLogo className="h-full w-full" alt="IDEATE & INNOVATE" />
           </div>
           {!collapsed && (
-            <div>
-              <div className="ii-heading font-display text-sm font-semibold tracking-[.16em]">THE NEXT MIND</div>
+            <div className="min-w-0">
+              <div className="ii-heading ii-brand-text font-display truncate text-xs font-semibold tracking-[.12em]">IDEATE &amp; INNOVATE</div>
               <div className="ii-text-subtle text-[10px] uppercase tracking-[.2em]">Admin console</div>
             </div>
           )}
@@ -340,7 +340,7 @@ function Requests() {
         icon={Users}
         eyebrow="Review queue"
         title="Registrations"
-        description="Every registration with the program(s) the person signed up for. People who registered for several programs show the others under their name."
+        description="Every registration with the cohort(s) the person signed up for. People who registered for several cohorts show the others under their name."
       />
       <div className="mt-7 flex flex-col gap-3 sm:flex-row">
         <div className="ii-surface-subtle ii-border flex overflow-x-auto rounded-xl border p-1">
@@ -351,8 +351,8 @@ function Requests() {
           ))}
         </div>
         <input value={search} onChange={e => setSearch(e.target.value)} placeholder="Search name, email, school…" className="ii-input min-w-0 flex-1 rounded-xl px-4 py-3 text-sm" />
-        <select value={programId} onChange={e => setProgramId(e.target.value)} aria-label="Filter by program" className="ii-input rounded-xl px-3 py-3 text-sm sm:w-56">
-          <option value="">All programs</option>
+        <select value={programId} onChange={e => setProgramId(e.target.value)} aria-label="Filter by cohort" className="ii-input rounded-xl px-3 py-3 text-sm sm:w-56">
+          <option value="">All cohorts</option>
           {(programList.data || []).map((p: any) => <option key={p.id} value={p.id}>{p.title}</option>)}
         </select>
         <button
@@ -373,9 +373,9 @@ function Requests() {
           {exporting ? "Exporting…" : "Export CSV"}
         </button>
       </div>
-      <div className="glass mt-6 overflow-hidden rounded-2xl">
+      <div className="glass mt-6 overflow-x-auto rounded-2xl">
         <div className="ii-surface-subtle ii-text-subtle hidden grid-cols-[1.3fr_1.3fr_1fr_1.1fr_.9fr_auto] gap-4 px-5 py-3 text-xs uppercase tracking-wide md:grid">
-          <span>Student</span><span>Programs</span><span>Contact</span><span>School</span><span>Level</span><span>Action</span>
+          <span>Student</span><span>Cohorts</span><span>Contact</span><span>School</span><span>Level</span><span>Action</span>
         </div>
         {q.isLoading ? (
           <Loading text="Loading registrations…" />
@@ -385,11 +385,11 @@ function Requests() {
           <div className="ii-divide divide-y">
             {q.data.map(r => (
               <div key={r.id} className="grid gap-3 px-5 py-5 md:grid-cols-[1.3fr_1.3fr_1fr_1.1fr_.9fr_auto] md:items-center">
-                <div>
+                <div className="min-w-0">
                   <div className="ii-text font-medium">{r.firstName} {r.lastName}</div>
                   <div className="ii-text-subtle mt-1 text-xs">{new Date(r.createdAt).toLocaleString()}</div>
                 </div>
-                <div className="text-sm">
+                <div className="min-w-0 text-sm">
                   <span className="inline-block rounded-full border border-[#051E6A]/25 bg-white/80 px-2.5 py-1 text-xs font-medium text-[#020C32] dark:border-[#CEDAFF]/35 dark:bg-[#CEDAFF]/14 dark:text-[#F2F5FF]">
                     {(r as any).programTitle ?? "—"}
                   </span>
@@ -399,11 +399,11 @@ function Requests() {
                     </div>
                   )}
                 </div>
-                <div className="ii-text-muted text-sm">
-                  <div>{r.email}</div>
-                  <div className="mt-1">{r.countryCode} {r.whatsappNumber}</div>
+                <div className="ii-text-muted min-w-0 text-sm">
+                  <div className="break-all">{r.email}</div>
+                  <div className="mt-1 break-all">{r.countryCode} {r.whatsappNumber}</div>
                 </div>
-                <div className="ii-text-muted text-sm">
+                <div className="ii-text-muted min-w-0 break-words text-sm">
                   {r.school}
                   <div className="ii-text-subtle mt-1 text-xs">{r.country}</div>
                 </div>
@@ -487,10 +487,15 @@ function EmailSettings() {
     }
   }, [q.data]);
 
-  const GENERAL_RECIPIENTS = "next-mind-general-email-recipients";
+  const GENERAL_RECIPIENTS = "ii-general-email-recipients";
+  const LEGACY_GENERAL_RECIPIENTS = "next-mind-general-email-recipients";
   useEffect(() => {
     try {
-      const g = JSON.parse(localStorage.getItem(GENERAL_RECIPIENTS) || "null");
+      const raw =
+        localStorage.getItem(GENERAL_RECIPIENTS) ??
+        localStorage.getItem(LEGACY_GENERAL_RECIPIENTS) ??
+        "null";
+      const g = JSON.parse(raw);
       if (Array.isArray(g)) setSelected(g);
     } catch {}
   }, []);
@@ -515,7 +520,7 @@ function EmailSettings() {
         <div className="mt-6 grid gap-6 xl:grid-cols-2">
           <Panel title="Sender settings" icon={<Settings className="ii-text-accent h-5 w-5" />}>
             <div className="grid gap-4">
-              <Field label="Sender name" value={senderName} onChange={setSenderName} placeholder="THE NEXT MIND" />
+              <Field label="Sender name" value={senderName} onChange={setSenderName} placeholder="IDEATE & INNOVATE" />
               <Field label="Sender email" value={senderEmail} onChange={setSenderEmail} placeholder="hello@example.com" type="email" />
               <Field label="Reply-to email" value={replyTo} onChange={setReplyTo} placeholder="support@example.com" type="email" />
               <div className="ii-surface-subtle ii-border rounded-xl border p-4">
@@ -711,13 +716,13 @@ function NotificationSettings({ prefs, save }: { prefs: any; save: any }) {
       setFeedback("Allow browser notifications first.");
       return;
     }
-    const options = { body: "Browser notifications are working.", icon: "/logo.png", badge: "/favicon.png", tag: "next-mind-test", requireInteraction: true, data: { url: "/admin" }, actions: [{ action: "open", title: "Open admin" }, { action: "dismiss", title: "Dismiss" }] };
+    const options = { body: "Browser notifications are working.", icon: "/logo.png", badge: "/favicon.png", tag: "ii-test", requireInteraction: true, data: { url: "/admin" }, actions: [{ action: "open", title: "Open admin" }, { action: "dismiss", title: "Dismiss" }] };
     try {
       const registration = await navigator.serviceWorker.ready;
-      await registration.showNotification("THE NEXT MIND", options);
+      await registration.showNotification("IDEATE & INNOVATE", options);
       setFeedback("Rich test notification sent.");
     } catch {
-      new Notification("THE NEXT MIND", options);
+      new Notification("IDEATE & INNOVATE", options);
       setFeedback("Test notification sent (actions are unavailable in this browser).");
     }
   };
@@ -773,9 +778,9 @@ function Admins() {
   const dismiss = trpc.admin.dismissAdmin.useMutation({ onSuccess: () => { setConfirmDismiss(null); q.refetch(); } });
   return (
     <div>
-      <PageTitle icon={ShieldCheck} eyebrow="Access control" title="Manage administrators" description="Review active administrators and dismiss access when someone should no longer manage the programme." />
-      <div className="glass mt-8 overflow-hidden rounded-2xl">
-        <div className="ii-surface-subtle ii-text-subtle grid grid-cols-[1.5fr_1.2fr_1fr_auto] gap-4 px-5 py-3 text-xs uppercase tracking-wide">
+      <PageTitle icon={ShieldCheck} eyebrow="Access control" title="Manage administrators" description="Review active administrators and dismiss access when someone should no longer manage the platform." />
+      <div className="glass mt-8 overflow-x-auto rounded-2xl">
+        <div className="ii-surface-subtle ii-text-subtle grid min-w-[560px] grid-cols-[1.5fr_1.2fr_1fr_auto] gap-4 px-5 py-3 text-xs uppercase tracking-wide">
           <span>Administrator</span><span>Sign-in</span><span>Last active</span><span>Action</span>
         </div>
         {q.isLoading ? (
@@ -783,7 +788,7 @@ function Admins() {
         ) : !q.data?.length ? (
           <div className="ii-text-subtle p-10 text-center text-sm">No administrators found.</div>
         ) : (
-          <div className="ii-divide divide-y">
+          <div className="ii-divide min-w-[560px] divide-y">
             {q.data.map(admin => (
               <div key={admin.id} className="grid grid-cols-[1.5fr_1.2fr_1fr_auto] items-center gap-4 px-5 py-4">
                 <div>
@@ -855,11 +860,11 @@ function Invites() {
           </div>
         )}
       </div>
-      <div className="glass mt-6 overflow-hidden rounded-2xl">
-        <div className="ii-surface-subtle ii-text-subtle grid grid-cols-[1fr_1fr_1fr_auto] gap-4 px-5 py-3 text-xs uppercase tracking-wide">
+      <div className="glass mt-6 overflow-x-auto rounded-2xl">
+        <div className="ii-surface-subtle ii-text-subtle grid min-w-[540px] grid-cols-[1fr_1fr_1fr_auto] gap-4 px-5 py-3 text-xs uppercase tracking-wide">
           <span>Created</span><span>Expires</span><span>Status</span><span>Action</span>
         </div>
-        <div className="ii-divide divide-y">
+        <div className="ii-divide min-w-[540px] divide-y">
           {(q.data || []).map(invite => {
             const status = invite.usedAt ? "Used" : invite.revokedAt ? "Revoked" : new Date(invite.expiresAt) < new Date() ? "Expired" : "Active";
             return (

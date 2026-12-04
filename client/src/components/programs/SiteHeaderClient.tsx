@@ -10,7 +10,7 @@ import { useProgramSelection } from "@/contexts/ProgramSelection";
 
 const NAV_LINKS = [
   { href: "/", label: "Home" },
-  { href: "/programs", label: "Programs" },
+  { href: "/programs", label: "Cohorts" },
   { href: "/partner", label: "Partner" },
   { href: "/contact", label: "Contact" },
 ] as const;
@@ -73,13 +73,13 @@ export function SiteHeaderNav() {
     <div ref={headerRef} className="relative">
       <header className="flex items-center justify-between gap-3 sm:gap-4">
         <Link href="/" className="flex min-w-0 items-center gap-2.5 sm:gap-3" onClick={() => setMenuOpen(false)}>
-          <BrandLogo className="h-10 w-10 shrink-0" alt="THE NEXT MIND logo" />
-          <span className="ii-heading font-display whitespace-nowrap text-xs font-semibold tracking-[.16em] sm:text-sm sm:tracking-[.22em]">THE NEXT MIND</span>
+          <BrandLogo className="h-10 w-10 shrink-0" alt="IDEATE & INNOVATE logo" />
+          <span className="ii-heading ii-brand-text font-display truncate text-[11px] font-semibold tracking-[.1em] sm:text-sm sm:tracking-[.2em]">IDEATE &amp; INNOVATE</span>
         </Link>
         <div className="flex shrink-0 items-center gap-2 sm:gap-5">
           <nav className="hidden items-center gap-5 text-sm font-medium ii-text-muted sm:flex" aria-label="Main navigation">
             {NAV_LINKS.map(item => (
-              <Link key={item.href} href={item.href} className="transition hover:text-[var(--ii-ink)]">
+              <Link key={item.href} href={item.href} className="whitespace-nowrap transition hover:text-[var(--ii-ink)]">
                 {item.label}
               </Link>
             ))}

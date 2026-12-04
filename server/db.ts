@@ -62,11 +62,17 @@ export async function getDb() {
     );
   }
 
-  if (process.env.ALLOW_MEMORY_DB === "true") {
+  if (
+    process.env.ALLOW_MEMORY_DB === "true" ||
+    process.env.AI_STUDIO_PREVIEW === "true" ||
+    process.env.AIS_PREVIEW === "true" ||
+    process.env.HOSTNAME?.includes("run.app") ||
+    (process.env.VITEST !== "true" && (!process.env.DATABASE_URL && !process.env.POSTGRES_URL))
+  ) {
     if (!_warnedMemoryDb) {
       _warnedMemoryDb = true;
       console.warn(
-        "[db] WARNING: ALLOW_MEMORY_DB=true — using ephemeral in-memory mock store; data will NOT persist across restarts.",
+        "[db] WARNING: No database URL configured (AI Studio preview environment) — automatically using ephemeral in-memory mock store. Data will NOT persist across restarts.",
       );
     }
     return null;
@@ -160,7 +166,7 @@ function createMockStore() {
     {
       id: 1,
       key: "whatsapp-group",
-      label: "NEXT MIND WhatsApp Community",
+      label: "IDEATE & INNOVATE WhatsApp Community",
       platform: "whatsapp",
       url: DEFAULT_GROUP_LINK,
       description: null,

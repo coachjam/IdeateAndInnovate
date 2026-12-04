@@ -32,7 +32,7 @@ export const notifications = pgTable("notifications", { id: serial("id").primary
 export const notificationPreferences = pgTable("notificationPreferences", { id: serial("id").primaryKey(), masterEnabled: boolean("masterEnabled").notNull().default(true), newRegistration: boolean("newRegistration").notNull().default(true), emailFailure: boolean("emailFailure").notNull().default(true), adminEvents: boolean("adminEvents").notNull().default(true), updatedBy: integer("updatedBy"), updatedAt: timestamp("updatedAt").defaultNow().notNull() });
 export const auditLogs = pgTable("auditLogs", { id: serial("id").primaryKey(), action: varchar("action", { length: 160 }).notNull(), adminId: integer("adminId").notNull(), registrationId: integer("registrationId"), createdAt: timestamp("createdAt").defaultNow().notNull() });
 
-// --- NEXT MIND platform: programs / webinars / speakers (PRD Phase 1) ---
+// --- IDEATE & INNOVATE platform: programs / webinars / speakers (PRD Phase 1) ---
 // Option A: a webinar is a `programs` row with type="WEBINAR"; webinar-only fields
 // (recording link, join link, highlights) live in the 1:1 programWebinarDetails side-table
 // rather than a parallel system, so registration/email/status logic stays shared.

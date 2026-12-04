@@ -21,7 +21,7 @@ type OpenReply = (r: Omit<Reply, "key">) => void;
 
 /** Pre-filled reply body: greeting, sign-off, then the original message quoted underneath. */
 const replyContent = (name: string, when: Date, original: string) =>
-  `<p style="margin:0 0 16px;">Hi ${esc(name.split(" ")[0] || name)},</p><p style="margin:0 0 16px;"><br></p><p style="margin:0 0 16px;">Warm regards,<br>THE NEXT MIND team</p><p style="margin:28px 0 8px;color:#667085;font-size:13px;">On ${esc(when.toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" }))}, ${esc(name)} wrote:</p><blockquote style="margin:0;padding:0 0 0 14px;border-left:3px solid #d0d7e2;color:#667085;">${esc(original).replace(/\n/g, "<br>")}</blockquote>`;
+  `<p style="margin:0 0 16px;">Hi ${esc(name.split(" ")[0] || name)},</p><p style="margin:0 0 16px;"><br></p><p style="margin:0 0 16px;">Warm regards,<br>The IDEATE &amp; INNOVATE team</p><p style="margin:28px 0 8px;color:#667085;font-size:13px;">On ${esc(when.toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" }))}, ${esc(name)} wrote:</p><blockquote style="margin:0;padding:0 0 0 14px;border-left:3px solid #d0d7e2;color:#667085;">${esc(original).replace(/\n/g, "<br>")}</blockquote>`;
 
 export default function InboxAdmin() {
   const [tab, setTab] = useState<"partnerships" | "contacts">("partnerships");
@@ -84,7 +84,7 @@ function Partnerships({ openReply }: { openReply: OpenReply }) {
             <textarea rows={2} value={notes[r.id] ?? r.adminNotes ?? ""} onChange={e => setNotes(n => ({ ...n, [r.id]: e.target.value }))} placeholder="Internal notes…" className={inputCls} />
             <div className="mt-4 flex flex-wrap justify-end gap-2">
               {notes[r.id] !== undefined && notes[r.id] !== (r.adminNotes ?? "") && <Btn variant="ghost" busy={update.isPending} onClick={() => update.mutate({ id: r.id, adminNotes: notes[r.id].trim() || null }, { onSuccess: () => { setNotes(n => { const { [r.id]: _, ...rest } = n; return rest; }); toast.success("Notes saved."); } })}>Save notes</Btn>}
-              <button type="button" onClick={() => openReply({ to: r.email, subject: `Re: NEXT MIND partnership — ${TYPE_LABEL[r.partnershipType]}`, content: replyContent(r.fullName, new Date(r.createdAt), r.message), onSent: () => { if (r.status === "NEW") update.mutate({ id: r.id, status: "IN_REVIEW" }); } })} className="ii-btn-secondary inline-flex items-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold"><Mail className="h-4 w-4" /> Reply</button>
+              <button type="button" onClick={() => openReply({ to: r.email, subject: `Re: IDEATE & INNOVATE partnership — ${TYPE_LABEL[r.partnershipType]}`, content: replyContent(r.fullName, new Date(r.createdAt), r.message), onSent: () => { if (r.status === "NEW") update.mutate({ id: r.id, status: "IN_REVIEW" }); } })} className="ii-btn-secondary inline-flex items-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold"><Mail className="h-4 w-4" /> Reply</button>
               {r.status === "NEW" && <Btn variant="ghost" onClick={() => update.mutate({ id: r.id, status: "IN_REVIEW" })}>Mark in review</Btn>}
               {r.status !== "ACCEPTED" && <Btn variant="ghost" onClick={() => update.mutate({ id: r.id, status: "ACCEPTED" })}>Accept</Btn>}
               {r.status !== "DECLINED" && <Btn variant="ghost" onClick={() => update.mutate({ id: r.id, status: "DECLINED" })}>Decline</Btn>}

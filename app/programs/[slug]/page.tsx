@@ -20,7 +20,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const data = await getPublicProgramDetailData(slug);
   if (!data) {
     return {
-      title: `Program not found — ${SITE_NAME}`,
+      title: `Cohort not found — ${SITE_NAME}`,
       description: DEFAULT_DESCRIPTION,
       robots: { index: false, follow: false },
     };
@@ -73,7 +73,7 @@ export default async function ProgramDetailPage({ params }: Props) {
       )}
       <article className="py-8 sm:py-12">
         <Link href="/programs" className="ii-text-subtle text-sm transition hover:text-[var(--ii-ink)]">
-          ← All programs
+          ← All cohorts
         </Link>
         {p.coverImageUrl && (
           <img src={p.coverImageUrl} alt="" className="mt-5 max-h-80 w-full rounded-3xl object-cover" />
@@ -259,7 +259,7 @@ export default async function ProgramDetailPage({ params }: Props) {
             <div className="glass rounded-3xl p-6">
               <h3 className="ii-heading font-display text-xl font-semibold">Ready to join?</h3>
               <p className="ii-text-muted mt-2 text-sm">
-                Select this program, add any others you like, then press Register.
+                Select this cohort, add any others you like, then press Register.
               </p>
               <div className="mt-4">
                 <SelectProgramButton program={{ id: p.id, slug: p.slug, title: p.title }} />

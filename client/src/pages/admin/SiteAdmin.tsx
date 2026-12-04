@@ -8,7 +8,7 @@ import { Area, Btn, errMsg, Loading, Pick, Section, slugify, Text, Toggle } from
 export default function SiteAdmin() {
   return (
     <div className="space-y-8">
-      <div><div className="ii-text-accent text-xs font-semibold uppercase tracking-[.18em]">Content</div><h1 className="ii-heading font-display mt-3 text-3xl font-semibold sm:text-4xl">Site & community links</h1><p className="ii-text-muted mt-2 text-sm">Featured program, homepage copy, and the WhatsApp / Telegram links used in emails and program pages.</p></div>
+      <div><div className="ii-text-accent text-xs font-semibold uppercase tracking-[.18em]">Content</div><h1 className="ii-heading font-display mt-3 text-3xl font-semibold sm:text-4xl">Site & community links</h1><p className="ii-text-muted mt-2 text-sm">Featured cohort, homepage copy, and the WhatsApp / Telegram links used in emails and cohort pages.</p></div>
       <SettingsForm />
       <CommunityLinks />
     </div>
@@ -26,8 +26,8 @@ function SettingsForm() {
   const published = (programs.data ?? []).filter(p => p.publishedAt && !p.archivedAt);
   return (
     <>
-      <Section title="Homepage & featured program">
-        <div className="sm:col-span-2"><Pick label="Featured program" value={f.featuredProgramId} onChange={v => setF(s => ({ ...s, featuredProgramId: v }))} options={[["", "None"], ...published.map(p => [String(p.id), p.title] as [string, string])]} /></div>
+      <Section title="Homepage & featured cohort">
+        <div className="sm:col-span-2"><Pick label="Featured cohort" value={f.featuredProgramId} onChange={v => setF(s => ({ ...s, featuredProgramId: v }))} options={[["", "None"], ...published.map(p => [String(p.id), p.title] as [string, string])]} /></div>
         <div className="sm:col-span-2"><Text label="Hero headline" value={f.heroHeadline} onChange={v => setF(s => ({ ...s, heroHeadline: v }))} /></div>
         <div className="sm:col-span-2"><Area label="Hero sub-headline" rows={2} value={f.heroSubheadline} onChange={v => setF(s => ({ ...s, heroSubheadline: v }))} /></div>
         <div className="sm:col-span-2"><Area label="About (short text)" rows={3} value={f.aboutShortText} onChange={v => setF(s => ({ ...s, aboutShortText: v }))} /></div>
@@ -50,7 +50,7 @@ function CommunityLinks() {
   return (
     <section className="glass rounded-2xl p-5 sm:p-6">
       <h2 className="ii-heading font-display font-semibold">Community links</h2>
-      <p className="ii-text-subtle mt-1 text-xs">The first active link per platform is used on program pages and in confirmation emails (unless a program overrides it).</p>
+      <p className="ii-text-subtle mt-1 text-xs">The first active link per platform is used on cohort pages and in confirmation emails (unless a cohort overrides it).</p>
       <div className="mt-5 space-y-2">
         {q.isLoading ? <Loading /> : (q.data ?? []).length === 0 ? <p className="ii-text-subtle text-sm">No links yet.</p> : q.data!.map(l => (
           <div key={l.key} className="ii-border flex flex-col gap-2 rounded-xl border p-3 sm:flex-row sm:items-center">
@@ -64,7 +64,7 @@ function CommunityLinks() {
       </div>
       <div className="ii-border mt-6 grid gap-4 border-t pt-5 sm:grid-cols-2">
         <h3 className="ii-text text-sm font-semibold sm:col-span-2">{isNew ? "Add a link" : `Editing "${f.key}"`}</h3>
-        <Text label="Label" value={f.label} onChange={v => setF(s => ({ ...s, label: v, key: isNew ? slugify(v) : s.key }))} placeholder="NEXT MIND Telegram" />
+        <Text label="Label" value={f.label} onChange={v => setF(s => ({ ...s, label: v, key: isNew ? slugify(v) : s.key }))} placeholder="IDEATE & INNOVATE Telegram" />
         <Pick label="Platform" value={f.platform} onChange={v => setF(s => ({ ...s, platform: v }))} options={[["whatsapp", "WhatsApp"], ["telegram", "Telegram"], ["other", "Other"]]} />
         <div className="sm:col-span-2"><Text label="URL" type="url" value={f.url} onChange={v => setF(s => ({ ...s, url: v }))} /></div>
         <Text label="Display order" type="number" value={f.displayOrder} onChange={v => setF(s => ({ ...s, displayOrder: v }))} />

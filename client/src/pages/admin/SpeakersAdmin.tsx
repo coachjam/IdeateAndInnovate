@@ -35,7 +35,7 @@ export default function SpeakersAdmin() {
   return (
     <div>
       <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
-        <div><div className="ii-text-accent text-xs font-semibold uppercase tracking-[.18em]">Content</div><h1 className="ii-heading font-display mt-3 text-3xl font-semibold sm:text-4xl">Speakers</h1><p className="ii-text-muted mt-2 text-sm">Reusable across programs. Assign them (with a topic) inside each program.</p></div>
+        <div><div className="ii-text-accent text-xs font-semibold uppercase tracking-[.18em]">Content</div><h1 className="ii-heading font-display mt-3 text-3xl font-semibold sm:text-4xl">Speakers</h1><p className="ii-text-muted mt-2 text-sm">Reusable across cohorts. Assign them (with a topic) inside each cohort.</p></div>
         <Btn onClick={() => open("new")}><Plus className="h-4 w-4" /> New speaker</Btn>
       </div>
 
@@ -59,7 +59,7 @@ export default function SpeakersAdmin() {
             {s.photoUrl ? <img src={s.photoUrl} alt="" className="h-14 w-14 rounded-full object-cover" /> : <div className="ii-pill-badge grid h-14 w-14 place-items-center rounded-full font-semibold">{s.name[0]}</div>}
             <div className="min-w-0 flex-1"><div className="ii-text truncate font-semibold">{s.name}</div><div className="ii-text-subtle truncate text-xs">{s.role}</div></div>
             <Btn variant="ghost" onClick={() => open(s.id)}>Edit</Btn>
-            <Btn variant="danger" busy={remove.isPending && remove.variables?.id === s.id} onClick={() => { if (confirm(`Delete ${s.name}? They will be removed from every program.`)) remove.mutate({ id: s.id }); }}>Delete</Btn>
+            <Btn variant="danger" busy={remove.isPending && remove.variables?.id === s.id} onClick={() => { if (confirm(`Delete ${s.name}? They will be removed from every cohort.`)) remove.mutate({ id: s.id }); }}>Delete</Btn>
           </div>
         ))}
       </div>

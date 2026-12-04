@@ -23,10 +23,10 @@ export function registrationState(p: RegistrationGate, now: Date = new Date()): 
 }
 
 export const REGISTRATION_CLOSED_MESSAGE: Record<Exclude<RegistrationState, { open: true }>["reason"], string> = {
-  unavailable: "This program is not available.",
-  disabled: "Registration for this program is currently closed.",
-  completed: "This program has ended, so registration is closed.",
-  deadline_passed: "The registration deadline for this program has passed.",
+  unavailable: "This cohort is not available.",
+  disabled: "Registration for this cohort is currently closed.",
+  completed: "This cohort has ended, so registration is closed.",
+  deadline_passed: "The registration deadline for this cohort has passed.",
 };
 
 type LinkRow = { platform: string; url: string; isActive: boolean };
@@ -90,11 +90,11 @@ export function buildConfirmationEmail(input: {
   const single = programs.length === 1;
   const parts = [
     `🎉 You're registered, ${firstName}!`,
-    single ? `Your spot for ${programs[0].title} is confirmed.` : `Your spots are confirmed for ${programs.length} programs:`,
+    single ? `Your spot for ${programs[0].title} is confirmed.` : `Your spots are confirmed for ${programs.length} cohorts:`,
     ...programs.map(block),
     whatsapp.length ? `👥 WhatsApp community (announcements & reminders):\n${whatsapp.join("\n")}` : undefined,
     telegram.length ? `💬 Telegram community (live sessions & resources):\n${telegram.join("\n")}` : undefined,
-    "Welcome to THE NEXT MIND — a JAM TO THE WORLD initiative by Coach Jam Digital Solutions.",
+    "Welcome to IDEATE & INNOVATE — organised by Aurelith.",
   ].filter(Boolean);
-  return { subject: single ? `You're registered: ${programs[0].title}` : `You're registered for ${programs.length} NEXT MIND programs`, body: parts.join("\n\n") };
+  return { subject: single ? `You're registered: ${programs[0].title}` : `You're registered for ${programs.length} IDEATE & INNOVATE cohorts`, body: parts.join("\n\n") };
 }

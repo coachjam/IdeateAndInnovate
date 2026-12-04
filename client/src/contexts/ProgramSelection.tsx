@@ -4,7 +4,8 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useState } 
 import { toast } from "sonner";
 
 export type PickedProgram = { id: number; slug: string; title: string };
-const KEY = "nm-selected-programs";
+const KEY = "ii-selected-cohorts";
+const LEGACY_KEY = "nm-selected-programs";
 export const MAX_SELECTED = 10;
 
 type Ctx = { picked: PickedProgram[]; isPicked: (id: number) => boolean; toggle: (p: PickedProgram) => void; ensurePicked: (p: PickedProgram) => void; remove: (id: number) => void; clear: () => void };
@@ -12,14 +13,15 @@ const SelectionContext = createContext<Ctx | null>(null);
 
 const valid = (p: any): p is PickedProgram => p && Number.isInteger(p.id) && typeof p.slug === "string" && typeof p.title === "string";
 
-/** Programs the visitor has ticked. Survives navigation (and refresh) via sessionStorage. */
+/** Cohorts the visitor has ticked. Survives navigation (and refresh) via sessionStorage. */
 export function ProgramSelectionProvider({ children }: { children: React.ReactNode }) {
   const [picked, setPicked] = useState<PickedProgram[]>([]);
   const [hydrated, setHydrated] = useState(false);
 
   useEffect(() => {
     try {
-      const v = JSON.parse(window.sessionStorage.getItem(KEY) || "[]");
+      const raw = window.sessionStorage.getItem(KEY) ?? window.sessionStorage.getItem(LEGACY_KEY) ?? "[]";
+      const v = JSON.parse(raw);
       if (Array.isArray(v)) setPicked(v.filter(valid).slice(0, MAX_SELECTED));
     } catch {}
     setHydrated(true);
@@ -33,7 +35,7 @@ export function ProgramSelectionProvider({ children }: { children: React.ReactNo
   const toggle = useCallback((p: PickedProgram) => {
     setPicked(cur => {
       if (cur.some(x => x.id === p.id)) return cur.filter(x => x.id !== p.id);
-      if (cur.length >= MAX_SELECTED) { toast.error(`You can register for up to ${MAX_SELECTED} programs at once.`); return cur; }
+      if (cur.length >= MAX_SELECTED) { toast.error(`You can register for up to ${MAX_SELECTED} cohorts at once.`); return cur; }
       return [...cur, { id: p.id, slug: p.slug, title: p.title }];
     });
   }, []);

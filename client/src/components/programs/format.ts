@@ -1,4 +1,4 @@
-export const TYPE_LABEL: Record<string, string> = { WEBINAR: "Webinar", WORKSHOP: "Workshop", COURSE: "Course", CHALLENGE: "Challenge", TRAINING: "Training", COMMUNITY_INITIATIVE: "Community", OTHER: "Program" };
+export const TYPE_LABEL: Record<string, string> = { WEBINAR: "Webinar", WORKSHOP: "Workshop", COURSE: "Course", CHALLENGE: "Challenge", TRAINING: "Training", COMMUNITY_INITIATIVE: "Community", OTHER: "Cohort" };
 export const STATUS_LABEL: Record<string, string> = { UPCOMING: "Upcoming", ONGOING: "Live now", COMPLETED: "Completed" };
 export const STATUS_STYLE: Record<string, string> = {
   UPCOMING: "border-[#051E6A]/25 bg-white/80 text-[#020C32] dark:border-[#CEDAFF]/35 dark:bg-[#CEDAFF]/14 dark:text-[#F2F5FF]",

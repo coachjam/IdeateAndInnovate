@@ -13,13 +13,13 @@ export function AdminAccessGate({ signedInNonAdmin }: { signedInNonAdmin?: boole
       </div>
       <div className="glass w-full max-w-md rounded-3xl p-8 text-center">
         <div className="ii-border mx-auto h-16 w-16 overflow-hidden rounded-2xl border">
-          <BrandLogo className="h-full w-full" alt="THE NEXT MIND" />
+          <BrandLogo className="h-full w-full" alt="IDEATE & INNOVATE" />
         </div>
         <h1 className="ii-heading font-display mt-6 text-2xl font-semibold">Admin access</h1>
         <p className="ii-text-muted mt-3 text-sm leading-6">
           {signedInNonAdmin
             ? "Your account does not have administrator privileges. Sign in with an administrator account or redeem an admin invitation link."
-            : "Sign in to manage THE NEXT MIND registrations."}
+            : "Sign in to manage IDEATE & INNOVATE registrations."}
         </p>
         <div className="mt-7 grid gap-3">
           <button

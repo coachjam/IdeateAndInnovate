@@ -30,7 +30,7 @@ WHERE p.slug='a-balanced-human-in-the-ai-era'
 
 -- Existing WhatsApp links from the current email template defaults; add Telegram from the admin once admin CRUD UI exists (or insert here).
 INSERT INTO "communityLinks" ("key","label","platform","url","displayOrder") VALUES
-  ('whatsapp-group','NEXT MIND WhatsApp Community','whatsapp','https://chat.whatsapp.com/JCX4hLJol0sDbzH4PpJGms?s=cl&p=a&mlu=4&ilr=4',0)
+  ('whatsapp-group','IDEATE & INNOVATE WhatsApp Community','whatsapp','https://chat.whatsapp.com/JCX4hLJol0sDbzH4PpJGms?s=cl&p=a&mlu=4&ilr=4',0)
 ON CONFLICT ("key") DO NOTHING;
 
 INSERT INTO "siteSettings" ("featuredProgramId")

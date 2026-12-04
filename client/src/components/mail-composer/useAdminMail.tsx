@@ -6,7 +6,12 @@ import { createGeneralMailSender, createMediaAttachmentService } from "./adapter
 import type { AttachmentService, EmailMessage, MailSender, SendResult } from "./types";
 import "./styles.css";
 
-export const EMAIL_BRANDING = { brandName: "THE NEXT MIND", tagline: "AI FOR STUDENTS" };
+const PUBLIC_APP_URL = process.env.NEXT_PUBLIC_APP_URL?.replace(/\/$/, "");
+export const EMAIL_BRANDING = {
+  brandName: "IDEATE & INNOVATE",
+  tagline: "Organised by Aurelith",
+  ...(PUBLIC_APP_URL ? { heroImageUrl: `${PUBLIC_APP_URL}/logo.png` } : {}),
+};
 
 /**
  * One set of real adapters (send + upload) for every place the admin opens the composer:

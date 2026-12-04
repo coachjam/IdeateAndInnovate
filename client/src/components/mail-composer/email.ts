@@ -26,7 +26,7 @@ export interface EmailBranding {
   heroImageUrl?: string;
 }
 
-const DEFAULT_HERO_IMAGE_URL = 'https://the-next-minds.vercel.app/logo.png';
+const DEFAULT_HERO_IMAGE_URL = '';
 const isWebUrl = (value: string) => /^https?:\/\//i.test(value);
 
 export const generateEmailHtml = (content: string, attachments: Attachment[], branding: EmailBranding = {}) => {
@@ -37,13 +37,12 @@ export const generateEmailHtml = (content: string, attachments: Attachment[], br
     ? `<div style="margin:24px 0 0;">${uploadedImages.map((file) => `<img src="${escapeHtml(file.url ?? '')}" alt="${escapeHtml(file.name)}" style="display:block;max-width:100%;height:auto;border-radius:12px;margin:0 0 14px;" />`).join('')}</div>`
     : '';
   const attachmentMarkup = attachmentLinks.length
-    ? `<div style="margin:24px 0 0;padding:14px 16px;background:#182337;border-radius:10px;font:14px Arial,sans-serif;color:#bdc8d9;"><strong style="color:#ffffff;">Attachments</strong><div style="margin-top:8px;">${attachmentLinks.map((file) => `<a href="${escapeHtml(file.url ?? '#')}" style="color:#f6cf64;text-decoration:underline;display:block;margin-top:5px;">${escapeHtml(file.name)}</a>`).join('')}</div></div>`
+    ? `<div style="margin:24px 0 0;padding:14px 16px;background:#182337;border-radius:10px;font:14px Arial,sans-serif;color:#bdc8d9;"><strong style="color:#ffffff;">Attachments</strong><div style="margin-top:8px;">${attachmentLinks.map((file) => `<a href="${escapeHtml(file.url ?? '#')}" style="color:#CEDAFF;text-decoration:underline;display:block;margin-top:5px;">${escapeHtml(file.name)}</a>`).join('')}</div></div>`
     : '';
-  const brandName = escapeHtml(branding.brandName ?? 'THE NEXT MIND');
-  const tagline = escapeHtml(branding.tagline ?? 'AI FOR STUDENTS');
-  // Email clients cannot resolve app-relative paths. The host may override this
-  // with its current PUBLIC_APP_URL-backed asset URL, but the default remains
-  // deliverable when the feature is mounted before that adapter is connected.
+  const brandName = escapeHtml(branding.brandName ?? 'IDEATE & INNOVATE');
+  const tagline = escapeHtml(branding.tagline ?? 'Organised by Aurelith');
+  // Email clients cannot resolve app-relative paths. When NEXT_PUBLIC_APP_URL is configured,
+  // the host supplies an absolute hero image URL; otherwise omit the hero banner safely.
   const heroImage = branding.heroImageUrl && isWebUrl(branding.heroImageUrl) ? branding.heroImageUrl : DEFAULT_HERO_IMAGE_URL;
   const heroMarkup = heroImage ? `<img src="${escapeHtml(heroImage)}" alt="${brandName} — ${tagline}" style="display:block;width:100%;max-height:340px;object-fit:cover;" />` : '';
   return `<!doctype html><html><body style="margin:0;background:#070b14;font-family:Arial,Helvetica,sans-serif;color:#e8eef9;"><table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="background:#070b14;width:100%;"><tr><td align="center" style="padding:24px;"><table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="max-width:620px;background:#0f1726;border:1px solid #263650;border-radius:16px;overflow:hidden;width:100%;">${heroMarkup}<tr><td style="padding:28px;font-family:Arial,Helvetica,sans-serif;font-size:16px;line-height:1.65;color:#e8eef9;">${safeContent}${imageMarkup}${attachmentMarkup}</td></tr><tr><td style="padding:17px 28px;background:#0b1220;color:#7d8ca3;font:11px Arial,sans-serif;">${brandName} · ${tagline}</td></tr></table></td></tr></table></body></html>`;

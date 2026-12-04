@@ -5,7 +5,7 @@ import { useState } from "react";
 import { shareSite } from "@/lib/share";
 
 export function ShareSiteButton() {
-  const [shareLabel, setShareLabel] = useState("Share THE NEXT MIND");
+  const [shareLabel, setShareLabel] = useState("Share IDEATE & INNOVATE");
 
   return (
     <button
@@ -14,7 +14,7 @@ export function ShareSiteButton() {
         const result = await shareSite();
         if (result === "copied") {
           setShareLabel("Message copied");
-          setTimeout(() => setShareLabel("Share THE NEXT MIND"), 2500);
+          setTimeout(() => setShareLabel("Share IDEATE & INNOVATE"), 2500);
         }
       }}
       className="ii-text-subtle inline-flex items-center gap-2 text-sm transition hover:text-[var(--ii-ink)]"

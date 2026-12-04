@@ -1,3 +1,10 @@
+const fallbackAppUrl =
+  process.env.VERCEL_PROJECT_PRODUCTION_URL
+    ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}`
+    : process.env.VERCEL_URL
+      ? `https://${process.env.VERCEL_URL}`
+      : "http://localhost:3000";
+
 export const ENV = {
   appId: "local",
   cookieSecret: process.env.JWT_SECRET ?? "",
@@ -11,5 +18,5 @@ export const ENV = {
   firebaseProjectId: process.env.FIREBASE_PROJECT_ID ?? "",
   firebaseApiKey: process.env.FIREBASE_API_KEY ?? "",
   brevoApiKey: process.env.BREVO_API_KEY ?? "",
-  publicAppUrl: (process.env.PUBLIC_APP_URL ?? "https://the-next-minds.vercel.app").replace(/\/+$/, ""),
+  publicAppUrl: (process.env.PUBLIC_APP_URL || process.env.NEXT_PUBLIC_APP_URL || fallbackAppUrl).replace(/\/+$/, ""),
 };

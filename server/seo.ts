@@ -5,8 +5,8 @@ export type PageMeta = { title: string; description: string; url: string; image?
 const esc = (v: string) => v.replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 const escXml = (v: string) => v.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&apos;");
 
-export const SITE_NAME = "THE NEXT MIND";
-export const DEFAULT_DESCRIPTION = "Webinars, workshops and courses in AI, technology and creativity for students and young creatives — a free initiative by Coach Jam Digital Solutions under JAM TO THE WORLD.";
+export const SITE_NAME = "IDEATE & INNOVATE";
+export const DEFAULT_DESCRIPTION = "Cohorts, webinars, workshops and courses in AI, technology and creativity for students and young creatives — organised by Aurelith.";
 
 export function truncate(text: string, max = 160): string {
   const clean = text.replace(/\s+/g, " ").trim();
@@ -24,7 +24,7 @@ export function metaBlock(m: PageMeta): string {
     `<meta name="description" content="${esc(m.description)}" />`,
     `<link rel="canonical" href="${esc(m.url)}" />`,
     `<meta property="og:type" content="website" />`,
-    `<meta property="og:site_name" content="${SITE_NAME}" />`,
+    `<meta property="og:site_name" content="${esc(SITE_NAME)}" />`,
     `<meta property="og:title" content="${esc(m.title)}" />`,
     `<meta property="og:description" content="${esc(m.description)}" />`,
     `<meta property="og:url" content="${esc(m.url)}" />`,
@@ -66,17 +66,17 @@ export function programMeta(origin: string, p: ProgramSeoInput): PageMeta {
       ...(p.durationMinutes ? { endDate: new Date(p.startAt.getTime() + p.durationMinutes * 60_000).toISOString() } : {}),
       eventStatus: "https://schema.org/EventScheduled",
       ...(p.locationOrPlatform ? { location: { "@type": "Place", name: p.locationOrPlatform } } : {}),
-      organizer: { "@type": "Organization", name: "Coach Jam Digital Solutions" },
+      organizer: { "@type": "Organization", name: "Aurelith" },
     };
   }
   return { title, description, url, image, jsonLd };
 }
 
 export const STATIC_PAGES: Record<string, { title: string; description: string; noindex?: boolean }> = {
-  "/programs": { title: `Programs — ${SITE_NAME}`, description: "Webinars, workshops, courses and challenges for students and young creatives exploring technology, AI and creativity." },
-  "/partner": { title: `Partner With Us — ${SITE_NAME}`, description: "Collaborate with THE NEXT MIND: speaking, training, sponsorship, community, content and technology partnerships." },
-  "/contact": { title: `Contact — ${SITE_NAME}`, description: "Get in touch with the THE NEXT MIND team." },
-  "/register": { title: `Register — ${SITE_NAME}`, description: "Confirm your programs and complete your registration.", noindex: true },
+  "/programs": { title: `Cohorts — ${SITE_NAME}`, description: "Cohorts, webinars, workshops, courses and challenges for students and young creatives exploring technology, AI and creativity." },
+  "/partner": { title: `Partner With Us — ${SITE_NAME}`, description: "Collaborate with IDEATE & INNOVATE: speaking, training, sponsorship, community, content and technology partnerships." },
+  "/contact": { title: `Contact — ${SITE_NAME}`, description: "Get in touch with the IDEATE & INNOVATE team." },
+  "/register": { title: `Register — ${SITE_NAME}`, description: "Confirm your cohorts and complete your registration.", noindex: true },
 };
 
 export function staticMeta(origin: string, path: string): PageMeta | null {

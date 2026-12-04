@@ -84,14 +84,14 @@ export default function AuthForm({
       <div className="mx-auto mb-6 flex max-w-md items-center justify-between">
         <div className="flex items-center gap-2.5">
           <span className="ii-border h-9 w-9 overflow-hidden rounded-xl border">
-            <BrandLogo className="h-full w-full" alt="THE NEXT MIND" />
+            <BrandLogo className="h-full w-full" alt="IDEATE & INNOVATE" />
           </span>
-          <span className="ii-heading font-display text-xs font-semibold tracking-[.2em]">THE NEXT MIND</span>
+          <span className="ii-heading ii-brand-text font-display text-xs font-semibold tracking-[.16em]">IDEATE &amp; INNOVATE</span>
         </div>
         <ThemeToggle />
       </div>
       <div className="glass mx-auto max-w-md rounded-3xl p-8">
-        <p className="ii-text-accent text-xs font-semibold uppercase tracking-[.2em]">THE NEXT MIND · Admin</p>
+        <p className="ii-text-accent text-xs font-semibold uppercase tracking-[.2em]">IDEATE &amp; INNOVATE · Admin</p>
         <h1 className="ii-heading font-display mt-3 text-3xl font-semibold">{title}</h1>
         <p className="ii-text-muted mt-2 text-sm leading-6">{description}</p>
         {inviteInvalid ? (

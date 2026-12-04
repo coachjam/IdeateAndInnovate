@@ -42,8 +42,8 @@ export function RegistrationSuccess({ result }: { result: RegistrationResult }) 
         </div>
       )}
       <div className="mt-6 flex flex-wrap gap-3">
-        <button type="button" onClick={async () => { const r = await shareSite(); setShared(r === "copied" ? "Message copied" : ""); }} className="ii-btn-primary inline-flex items-center gap-2 rounded-xl px-5 py-3 text-sm font-semibold"><Share2 className="h-4 w-4" />{shared || "Share THE NEXT MIND"}</button>
-        <Link href="/programs" className="ii-btn-secondary rounded-xl px-5 py-3 text-sm font-semibold">Browse more programs</Link>
+        <button type="button" onClick={async () => { const r = await shareSite(); setShared(r === "copied" ? "Message copied" : ""); }} className="ii-btn-primary inline-flex items-center gap-2 rounded-xl px-5 py-3 text-sm font-semibold"><Share2 className="h-4 w-4" />{shared || "Share IDEATE & INNOVATE"}</button>
+        <Link href="/programs" className="ii-btn-secondary rounded-xl px-5 py-3 text-sm font-semibold">Browse more cohorts</Link>
       </div>
     </div>
   );

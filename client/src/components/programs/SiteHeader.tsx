@@ -15,9 +15,9 @@ export function PageShell({ children, hideSelectionBar }: { children: React.Reac
         <SiteHeaderNav />
         {children}
         <footer className="ii-border ii-text-subtle mt-16 flex flex-col gap-3 border-t pt-6 text-xs sm:flex-row sm:justify-between">
-          <span>THE NEXT MIND · JAM TO THE WORLD · Coach Jam Digital Solutions</span>
+          <span>IDEATE &amp; INNOVATE · Organised by Aurelith</span>
           <span className="flex gap-4">
-            <Link href="/programs" className="transition hover:text-[var(--ii-ink)]">Programs</Link>
+            <Link href="/programs" className="transition hover:text-[var(--ii-ink)]">Cohorts</Link>
             <Link href="/partner" className="transition hover:text-[var(--ii-ink)]">Partner with us</Link>
             <Link href="/contact" className="transition hover:text-[var(--ii-ink)]">Contact</Link>
           </span>

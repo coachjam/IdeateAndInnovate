@@ -9,7 +9,7 @@ The app sends scheduled emails when `/api/cron/reminders` is called. Something h
 ```sql
 create extension if not exists pg_cron;
 create extension if not exists pg_net;
-select cron.schedule('next-mind-reminders', '*/10 * * * *', $$
+select cron.schedule('ideate-innovate-reminders', '*/10 * * * *', $$
   select net.http_get(
     url := 'https://YOUR-SITE.vercel.app/api/cron/reminders',
     headers := jsonb_build_object('Authorization', 'Bearer YOUR_CRON_SECRET')

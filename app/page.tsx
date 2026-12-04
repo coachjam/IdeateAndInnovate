@@ -10,27 +10,27 @@ import { DEFAULT_DESCRIPTION, SITE_NAME } from "@server/seo";
 export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
-  title: `${SITE_NAME} — AI for Students`,
+  title: SITE_NAME,
   description: DEFAULT_DESCRIPTION,
   alternates: { canonical: "/" },
   openGraph: {
     type: "website",
-    title: `${SITE_NAME} — AI for Students`,
+    title: SITE_NAME,
     description: DEFAULT_DESCRIPTION,
     url: "/",
     siteName: SITE_NAME,
-    images: [{ url: "/preview.png", width: 1200, height: 630, alt: `${SITE_NAME} — AI for Students` }],
+    images: [{ url: "/preview.png", width: 1200, height: 630, alt: `${SITE_NAME} — Organised by Aurelith` }],
   },
   twitter: {
     card: "summary_large_image",
-    title: `${SITE_NAME} — AI for Students`,
+    title: SITE_NAME,
     description: DEFAULT_DESCRIPTION,
     images: ["/preview.png"],
   },
 };
 
 const DEFAULT_SUB =
-  "A free initiative by Coach Jam Digital Solutions, under the ambition of JAM TO THE WORLD — webinars, workshops and courses for students and young creatives, all in one place.";
+  "Organised by Aurelith — cohorts, webinars, workshops and courses for students and young creatives, all in one place.";
 
 export default async function HomePage() {
   const { settings, programs, communityLinks } = await getPublicHomeData();
@@ -68,7 +68,7 @@ export default async function HomePage() {
             href="/programs"
             className="ii-btn-primary inline-flex items-center gap-2 rounded-xl px-7 py-3.5 font-semibold active:scale-[.98]"
           >
-            Explore Programs <ArrowRight className="h-4 w-4" />
+            Explore Cohorts <ArrowRight className="h-4 w-4" />
           </Link>
           <ShareSiteButton />
         </div>
@@ -77,15 +77,15 @@ export default async function HomePage() {
       <section id="programs" className="py-10">
         <div className="flex flex-col justify-between gap-2 sm:flex-row sm:items-end">
           <h2 className="ii-heading font-display text-3xl font-semibold tracking-tight">
-            Featured program
+            Featured cohort
           </h2>
           <Link href="/programs" className="ii-text-accent text-sm font-medium hover:underline">
-            View all programs →
+            View all cohorts →
           </Link>
         </div>
         {!anyOpen && (
           <p role="status" className="ii-pill-badge mt-5 rounded-xl px-4 py-3 text-sm">
-            Registration is currently unavailable — no programs are open right now.
+            Registration is currently unavailable — no cohorts are open right now.
           </p>
         )}
         {featured ? (
@@ -93,7 +93,7 @@ export default async function HomePage() {
             <ProgramCard program={featured} />
           </div>
         ) : (
-          <p className="ii-text-subtle mt-5">No programs to show yet — check back soon.</p>
+          <p className="ii-text-subtle mt-5">No cohorts to show yet — check back soon.</p>
         )}
       </section>
 
@@ -125,7 +125,7 @@ export default async function HomePage() {
         <div className="glass flex flex-col items-start justify-between gap-4 rounded-3xl p-6 sm:flex-row sm:items-center sm:p-8">
           <div>
             <h2 className="ii-heading font-display text-2xl font-semibold">
-              Partner with NEXT MIND
+              Partner with IDEATE &amp; INNOVATE
             </h2>
             <p className="ii-text-muted mt-2 max-w-md">
               Speak, train, sponsor or build with us.

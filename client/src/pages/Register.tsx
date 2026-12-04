@@ -26,7 +26,7 @@ export default function Register({
   initialDefaultLevels?: string[];
 }) {
   const searchParams = useSearchParams();
-  const requestedSlug = searchParams.get("program")?.trim() || "";
+  const requestedSlug = searchParams.get("cohort")?.trim() || searchParams.get("program")?.trim() || "";
   const appliedQuerySlugRef = useRef<string | null>(null);
 
   const query = trpc.public.programs.useQuery(undefined, {
@@ -85,17 +85,17 @@ export default function Register({
       </div>
     );
   } else if (query.error && !programsData) {
-    body = <p className="ii-text-subtle py-16 text-center">Couldn't load programs. Please refresh.</p>;
+    body = <p className="ii-text-subtle py-16 text-center">Couldn't load cohorts. Please refresh.</p>;
   } else if (open.length === 0) {
     body = (
       <div className="glass rounded-3xl p-6 sm:p-8">
         <h2 className="ii-heading font-display text-2xl font-semibold">Registration is currently unavailable</h2>
         <p className="ii-text-muted mt-3 leading-7">
-          No programs are open for registration right now. New programs are announced regularly — check back soon.
+          No cohorts are open for registration right now. New cohorts are announced regularly — check back soon.
         </p>
         <div className="mt-5 flex flex-wrap gap-3">
           <Link href="/programs" className="ii-btn-primary rounded-xl px-5 py-3 text-sm font-semibold">
-            Browse programs
+            Browse cohorts
           </Link>
           <Link href="/contact" className="ii-btn-secondary rounded-xl px-5 py-3 text-sm font-semibold">
             Contact us
@@ -106,21 +106,21 @@ export default function Register({
   } else if (chosen.length === 0) {
     body = (
       <div className="glass rounded-3xl p-6 sm:p-8">
-        <h2 className="ii-heading font-display text-2xl font-semibold">Select a program first</h2>
+        <h2 className="ii-heading font-display text-2xl font-semibold">Select a cohort first</h2>
         <p className="ii-text-muted mt-3 leading-7">
-          Registration starts from the programs list. Pick one or more programs, then press Register.
+          Registration starts from the cohorts list. Pick one or more cohorts, then press Register.
         </p>
         <Link href="/programs" className="ii-btn-primary mt-5 inline-block rounded-xl px-5 py-3 text-sm font-semibold">
-          Choose programs
+          Choose cohorts
         </Link>
       </div>
     );
   } else if (step === "confirm") {
     body = (
       <div>
-        <h2 className="ii-heading font-display text-2xl font-semibold">Confirm your programs</h2>
+        <h2 className="ii-heading font-display text-2xl font-semibold">Confirm your cohorts</h2>
         <p className="ii-text-subtle mt-2 text-sm">
-          You're registering for {chosen.length === 1 ? "this program" : `these ${chosen.length} programs`}.
+          You're registering for {chosen.length === 1 ? "this cohort" : `these ${chosen.length} cohorts`}.
         </p>
         <ul className="mt-5 space-y-3">
           {chosen.map(p => (
@@ -155,7 +155,7 @@ export default function Register({
             Confirm & continue
           </button>
           <Link href="/programs" className="ii-btn-secondary rounded-xl px-6 py-4 text-center font-semibold">
-            Add more programs
+            Add more cohorts
           </Link>
         </div>
       </div>
@@ -168,7 +168,7 @@ export default function Register({
           onClick={() => setStep("confirm")}
           className="ii-text-subtle text-sm transition hover:text-[var(--ii-ink)]"
         >
-          ← Back to programs
+          ← Back to cohorts
         </button>
         <h2 className="ii-heading font-display mt-3 text-2xl font-semibold">Your details</h2>
         <div className="mt-3 flex flex-wrap gap-2">
@@ -186,7 +186,7 @@ export default function Register({
             submitLabel={
               chosen.length === 1
                 ? "Complete registration"
-                : `Register for ${chosen.length} programs`
+                : `Register for ${chosen.length} cohorts`
             }
             initialCountries={initialCountries}
             initialDefaultLevels={initialDefaultLevels}

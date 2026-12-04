@@ -46,7 +46,7 @@ describe("buildConfirmationEmail", () => {
   });
   it("multiple programs", () => {
     const { subject, body } = buildConfirmationEmail({ firstName: "Ada", programs: [prog, { ...prog, title: "U", joinLink: "https://join" }], whatsapp: [], telegram: [] });
-    expect(subject).toBe("You're registered for 2 NEXT MIND programs");
+    expect(subject).toBe("You're registered for 2 IDEATE & INNOVATE cohorts");
     expect(body).toContain("📌 T");
     expect(body).toContain("📌 U");
     expect(body).toContain("https://join");

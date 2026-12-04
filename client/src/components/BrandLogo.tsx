@@ -7,7 +7,7 @@ import { useTheme } from "@/contexts/ThemeContext";
  * - Dark mode: ice-blue gradient PNG (/logo.png) over deep-navy background
  * - Light mode: deep-navy horizontal gradient (--ii-logo-gradient) masked to the exact /logo.png silhouette over white
  */
-export function BrandLogo({ className = "h-10 w-10", alt = "THE NEXT MIND logo" }: { className?: string; alt?: string }) {
+export function BrandLogo({ className = "h-10 w-10", alt = "IDEATE & INNOVATE logo" }: { className?: string; alt?: string }) {
   const { theme } = useTheme();
   const isLight = theme === "light";
 

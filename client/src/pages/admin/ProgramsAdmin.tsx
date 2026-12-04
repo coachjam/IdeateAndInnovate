@@ -26,14 +26,14 @@ function ProgramList({ onEdit }: { onEdit: (id: number | "new") => void }) {
   return (
     <div>
       <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
-        <div><div className="ii-text-accent text-xs font-semibold uppercase tracking-[.18em]">Content</div><h1 className="ii-heading font-display mt-3 text-3xl font-semibold sm:text-4xl">Programs & webinars</h1><p className="ii-text-muted mt-2 text-sm">Create, publish and archive everything shown on /programs.</p></div>
-        <Btn onClick={() => onEdit("new")}><Plus className="h-4 w-4" /> New program</Btn>
+        <div><div className="ii-text-accent text-xs font-semibold uppercase tracking-[.18em]">Content</div><h1 className="ii-heading font-display mt-3 text-3xl font-semibold sm:text-4xl">Cohorts & webinars</h1><p className="ii-text-muted mt-2 text-sm">Create, publish and archive cohorts shown on /programs.</p></div>
+        <Btn onClick={() => onEdit("new")}><Plus className="h-4 w-4" /> New cohort</Btn>
       </div>
       <div className="ii-surface-subtle ii-border mt-6 flex overflow-x-auto rounded-xl border p-1 sm:w-fit">
         {[["ALL", "All"], ["UPCOMING", "Upcoming"], ["ONGOING", "Ongoing"], ["COMPLETED", "Completed"], ["ARCHIVED", "Archived"]].map(([v, l]) => <button key={v} onClick={() => setFilter(v)} className={`whitespace-nowrap rounded-lg px-3 py-2 text-sm font-medium transition ${filter === v ? "ii-btn-primary" : "ii-text-muted hover:text-[var(--ii-ink)]"}`}>{l}</button>)}
       </div>
       <div className="mt-6 space-y-3">
-        {q.isLoading ? <Loading /> : rows.length === 0 ? <div className="ii-border ii-text-subtle rounded-2xl border p-12 text-center text-sm">No programs here yet.</div> : rows.map(p => {
+        {q.isLoading ? <Loading /> : rows.length === 0 ? <div className="ii-border ii-text-subtle rounded-2xl border p-12 text-center text-sm">No cohorts here yet.</div> : rows.map(p => {
           const state = p.archivedAt ? "Archived" : p.publishedAt ? "Published" : "Draft";
           return (
             <div key={p.id} className="glass flex flex-col gap-4 rounded-2xl p-5 sm:flex-row sm:items-center">
@@ -113,11 +113,11 @@ function ProgramEditor({ id, onBack }: { id: number | "new"; onBack: () => void 
   return (
     <div className="space-y-5">
       <div className="flex items-center justify-between gap-3">
-        <button onClick={onBack} className="ii-text-subtle text-sm transition hover:text-[var(--ii-ink)]">← All programs</button>
+        <button onClick={onBack} className="ii-text-subtle text-sm transition hover:text-[var(--ii-ink)]">← All cohorts</button>
         <Btn busy={busy} onClick={save}>Save</Btn>
       </div>
-      <h1 className="ii-heading font-display text-3xl font-semibold">{pid ? "Edit program" : "New program"}</h1>
-      {!pid && <p className="ii-text-muted text-sm">New programs are saved as drafts. Publish from the list when ready.</p>}
+      <h1 className="ii-heading font-display text-3xl font-semibold">{pid ? "Edit cohort" : "New cohort"}</h1>
+      {!pid && <p className="ii-text-muted text-sm">New cohorts are saved as drafts. Publish from the list when ready.</p>}
 
       <Section title="Basics">
         <Text label="Title" required value={f.title} onChange={v => { set("title", v); if (!slugTouched) set("slug", slugify(v)); }} />

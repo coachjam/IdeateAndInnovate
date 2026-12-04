@@ -12,7 +12,7 @@ export function humanizeMinutes(minutes: number): string {
   return plural(minutes, "minute");
 }
 
-export const describeRule = (r: RuleTiming) => `${humanizeMinutes(r.offsetMinutes)} ${r.kind === "REMINDER" ? "before the program starts" : "after the program ends"}`;
+export const describeRule = (r: RuleTiming) => `${humanizeMinutes(r.offsetMinutes)} ${r.kind === "REMINDER" ? "before the cohort starts" : "after the cohort ends"}`;
 
 /** When the email becomes due: start − offset (reminder) or end + offset (follow-up). */
 export function triggerTime(rule: RuleTiming, program: ProgramTiming): Date {
@@ -36,7 +36,7 @@ export function isDue(rule: RuleTiming, program: ProgramTiming, now: Date): bool
 
 export type MergeValue = string | { text: string; html: string };
 const escapeHtml = (v: string) => v.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#039;");
-const linkify = (escaped: string) => escaped.replace(/https?:\/\/[^\s<]+/g, url => `<a href="${url}" style="color:#f6cf64;">${url}</a>`);
+const linkify = (escaped: string) => escaped.replace(/https?:\/\/[^\s<]+/g, url => `<a href="${url}" style="color:#CEDAFF;">${url}</a>`);
 const block = (lines: (string | false | null | undefined)[]): MergeValue => {
   const kept = lines.filter(Boolean) as string[];
   return { text: kept.join("\n"), html: kept.map(l => linkify(escapeHtml(l))).join("<br>") };
@@ -70,6 +70,6 @@ export function buildMergeValues(i: MergeInput): Record<string, MergeValue> {
     timeUntil: humanizeMinutes(i.rule.offsetMinutes),
     programDetails: block([when && `🗓 ${when}`, p.durationMinutes ? `⏱ ${p.durationMinutes} minutes` : null, p.locationOrPlatform && `📍 ${p.locationOrPlatform}`, i.joinLink ? `🔗 Join link: ${i.joinLink}` : `🔗 Details: ${programUrl}`]),
     communityLinks: block([c.whatsapp && `👥 WhatsApp community: ${c.whatsapp}`, c.telegram && `💬 Telegram community: ${c.telegram}`]),
-    followUpDetails: block([i.recordingUrl && `▶️ Watch the recording: ${i.recordingUrl}`, p.takeawayCourseTitle && `🎓 Next step: ${p.takeawayCourseTitle}${p.takeawayCourseUrl ? ` — ${p.takeawayCourseUrl}` : ""}`, `🔗 Program page: ${programUrl}`]),
+    followUpDetails: block([i.recordingUrl && `▶️ Watch the recording: ${i.recordingUrl}`, p.takeawayCourseTitle && `🎓 Next step: ${p.takeawayCourseTitle}${p.takeawayCourseUrl ? ` — ${p.takeawayCourseUrl}` : ""}`, `🔗 Cohort page: ${programUrl}`]),
   };
 }

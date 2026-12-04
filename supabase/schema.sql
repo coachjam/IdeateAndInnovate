@@ -1,4 +1,4 @@
--- THE NEXT MIND — initial schema for Supabase (Postgres)
+-- IDEATE & INNOVATE (organised by Aurelith) — initial schema for Supabase (Postgres)
 --
 -- Includes Phase 1 (programs/speakers/community/settings) and Phase 2 (per-program registration uniqueness) and Phase 4 (partnership/contact inboxes). Requires Postgres 15+.
 --
@@ -350,7 +350,7 @@ A quick reminder — {{programTitle}} starts in {{timeUntil}}.
 {{communityLinks}}
 
 See you there!
-THE NEXT MIND$body$),
+IDEATE & INNOVATE$body$),
 ('REMINDER','1 hour before',60,true,'Starting soon: {{programTitle}}',$body$Hi {{firstName}},
 
 {{programTitle}} starts in {{timeUntil}} — time to get ready!
@@ -360,7 +360,7 @@ THE NEXT MIND$body$),
 {{communityLinks}}
 
 See you shortly,
-THE NEXT MIND$body$),
+IDEATE & INNOVATE$body$),
 ('FOLLOW_UP','Follow-up, 1 day after',1440,false,'Thanks for joining {{programTitle}}',$body$Hi {{firstName}},
 
 Thank you for being part of {{programTitle}}!
@@ -370,4 +370,4 @@ Thank you for being part of {{programTitle}}!
 Stay connected with the community:
 {{communityLinks}}
 
-THE NEXT MIND$body$);
+IDEATE & INNOVATE$body$);

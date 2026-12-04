@@ -1,6 +1,6 @@
-# Ideate & Innovate (`THE NEXT MIND`) — Design System
+# Ideate & Innovate — Design System
 
-This document defines the unified visual system for **Ideate & Innovate (`THE NEXT MIND`)**, covering brand gradients, neutral treatments, Dark and Light mode mappings, typography, reusable CSS utilities, asset rules, and scoped sub-systems.
+This document defines the unified visual system for **IDEATE & INNOVATE** (organised by **Aurelith**), covering brand gradients, neutral treatments, Dark and Light mode mappings, typography, reusable CSS utilities, asset rules, and scoped sub-systems.
 
 ---
 
@@ -46,7 +46,7 @@ All brand expression across the public site, registration flow, authentication s
 
 ## 2. Mode Assignments (`html.dark` & `html.light`)
 
-Theme state is managed by `client/src/contexts/ThemeContext.tsx` (persisted under `localStorage["next-mind-theme"]`, defaulting to `"dark"`), synced with Tailwind v4 `@custom-variant dark (&:where(.dark, .dark *));` in `app/globals.css` and Sonner `Toaster` in `app/providers.tsx`. A visible `<ThemeToggle />` is present in both the public header (`SiteHeader.tsx`) and the admin console sticky header (`Admin.tsx`).
+Theme state is managed by `client/src/contexts/ThemeContext.tsx` (persisted under `localStorage["ii-theme"]` with a non-breaking read fallback for legacy `localStorage["next-mind-theme"]`, defaulting to `"dark"`), synced with Tailwind v4 `@custom-variant dark (&:where(.dark, .dark *));` in `app/globals.css` and Sonner `Toaster` in `app/providers.tsx`. A visible `<ThemeToggle />` is present in both the public header (`SiteHeaderClient.tsx`) and the admin console sticky header (`Admin.tsx`).
 
 ### Dark Mode (Default — `html.dark`)
 | Role | Token / Treatment | Details |
@@ -79,9 +79,10 @@ Theme state is managed by `client/src/contexts/ThemeContext.tsx` (persisted unde
 
 ## 3. Typography
 
-- **Display / Headings**: `Space Grotesk` (`.font-display`, weights `500`, `600`, `700`)
-- **Body / UI**: `DM Sans` (weights `400`, `500`, `600`, `700`)
-- Loaded via Google Fonts `@import` in `app/globals.css`.
+- **Brand Identity / Display / Headings**: `Space Grotesk` (`--font-space-grotesk`, `.font-display`, weights `500`, `600`, `700`)
+- **Body / Supporting Copy / Form Inputs**: `JetBrains Mono` (`--font-jetbrains-mono`, `.font-sans`, `.font-mono`, weights `400`, `500`, `600`, `700`)
+- **CTAs / Buttons**: `Sora` (`--font-sora`, `.font-cta`, weights `500`, `600`, `700`)
+- Loaded via `next/font/google` in `app/layout.tsx` and mapped to CSS custom properties and Tailwind `@theme inline` tokens in `app/globals.css`.
 
 ---
 

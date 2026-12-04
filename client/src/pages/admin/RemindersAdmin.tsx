@@ -11,8 +11,8 @@ import { Btn, errMsg, inputCls, Loading } from "./ui";
 const VARIABLES = ["{{firstName}}", "{{fullName}}", "{{programTitle}}", "{{programDate}}", "{{timeUntil}}", "{{platform}}", "{{joinLink}}", "{{programUrl}}", "{{programDetails}}", "{{communityLinks}}", "{{followUpDetails}}", "{{recordingUrl}}", "{{courseTitle}}", "{{courseUrl}}", "{{whatsappLink}}", "{{telegramLink}}"];
 const UNITS: [string, number][] = [["minutes", 1], ["hours", 60], ["days", 1440]];
 const DEFAULTS = {
-  REMINDER: { subject: "Reminder: {{programTitle}}", body: "Hi {{firstName}},\n\n{{programTitle}} starts in {{timeUntil}}.\n\n{{programDetails}}\n\n{{communityLinks}}\n\nTHE NEXT MIND" },
-  FOLLOW_UP: { subject: "Thanks for joining {{programTitle}}", body: "Hi {{firstName}},\n\nThank you for being part of {{programTitle}}!\n\n{{followUpDetails}}\n\n{{communityLinks}}\n\nTHE NEXT MIND" },
+  REMINDER: { subject: "Reminder: {{programTitle}}", body: "Hi {{firstName}},\n\n{{programTitle}} starts in {{timeUntil}}.\n\n{{programDetails}}\n\n{{communityLinks}}\n\nIDEATE & INNOVATE" },
+  FOLLOW_UP: { subject: "Thanks for joining {{programTitle}}", body: "Hi {{firstName}},\n\nThank you for being part of {{programTitle}}!\n\n{{followUpDetails}}\n\n{{communityLinks}}\n\nIDEATE & INNOVATE" },
 } as const;
 
 type Rule = { id: number; kind: "REMINDER" | "FOLLOW_UP"; label: string; offsetMinutes: number; enabled: boolean; subject: string; body: string; htmlBody: string | null; description: string; sent: number; failed: number };
@@ -51,7 +51,7 @@ export default function RemindersAdmin() {
         <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-start">
           <div>
             <h2 className="ii-heading font-display font-semibold">Reminders & follow-ups</h2>
-            <p className="ii-text-muted mt-2 max-w-2xl text-sm leading-6">Sent automatically to everyone registered for a program: reminders before it starts, follow-ups after it ends. Each person gets each email once. Add as many as you like, change the timing, or pause one.</p>
+            <p className="ii-text-muted mt-2 max-w-2xl text-sm leading-6">Sent automatically to everyone registered for a cohort: reminders before it starts, follow-ups after it ends. Each person gets each email once. Add as many as you like, change the timing, or pause one.</p>
           </div>
           <Btn variant="ghost" busy={runNow.isPending} onClick={() => runNow.mutate()}>Run now</Btn>
         </div>
@@ -87,7 +87,7 @@ export default function RemindersAdmin() {
       <div className="glass rounded-2xl p-5 sm:p-6">
         <h3 className="ii-text text-sm font-semibold">Add another</h3>
         <div className="mt-4 grid gap-3 sm:grid-cols-[1.4fr_.8fr_1fr_auto] sm:items-end">
-          <label className="ii-text-muted block text-sm font-medium">Type<select value={form.kind} onChange={e => setForm(f => ({ ...f, kind: e.target.value as any }))} className={inputCls}><option value="REMINDER">Reminder (before the program starts)</option><option value="FOLLOW_UP">Follow-up (after the program ends)</option></select></label>
+          <label className="ii-text-muted block text-sm font-medium">Type<select value={form.kind} onChange={e => setForm(f => ({ ...f, kind: e.target.value as any }))} className={inputCls}><option value="REMINDER">Reminder (before the cohort starts)</option><option value="FOLLOW_UP">Follow-up (after the cohort ends)</option></select></label>
           <label className="ii-text-muted block text-sm font-medium">How long<input type="number" min={1} value={form.amount} onChange={e => setForm(f => ({ ...f, amount: e.target.value }))} className={inputCls} /></label>
           <label className="ii-text-muted block text-sm font-medium">Unit<select value={form.unit} onChange={e => setForm(f => ({ ...f, unit: Number(e.target.value) }))} className={inputCls}>{UNITS.map(([l, m]) => <option key={l} value={m}>{l}</option>)}</select></label>
           <Btn busy={save.isPending} onClick={add}><Plus className="h-4 w-4" /> Add</Btn>

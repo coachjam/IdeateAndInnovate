@@ -33,7 +33,7 @@ export default function PartnerPage() {
           Partner with us
         </h1>
         <p className="ii-text-muted mt-3">
-          Interested in speaking, running a training session, sponsoring an event, or collaborating with THE NEXT MIND? Send your proposal.
+          Interested in speaking, running a training session, sponsoring an event, or collaborating with IDEATE &amp; INNOVATE? Send your proposal.
         </p>
         <PartnerForm />
       </section>

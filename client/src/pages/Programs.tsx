@@ -52,13 +52,13 @@ export default function Programs({
 
   return (
     <section className="py-10 sm:py-14">
-      <h1 className="ii-heading font-display text-4xl font-semibold tracking-tight sm:text-5xl">Programs</h1>
+      <h1 className="ii-heading font-display text-4xl font-semibold tracking-tight sm:text-5xl">Cohorts</h1>
       <p className="ii-text-muted mt-3 max-w-xl">
-        Webinars, workshops and challenges for students and young creatives. Select one or more programs to register.
+        Cohorts, webinars, workshops and challenges for students and young creatives. Select one or more cohorts to register.
       </p>
       {!query.isLoading && !query.error && all.every(p => !p.registrationOpen) && (
         <p role="status" className="ii-pill-badge mt-5 max-w-xl rounded-xl px-4 py-3 text-sm">
-          Registration is currently unavailable — no programs are open right now.
+          Registration is currently unavailable — no cohorts are open right now.
         </p>
       )}
       {featured && featured.status !== "COMPLETED" && (
@@ -104,7 +104,7 @@ export default function Programs({
           <p className="ii-text-subtle py-16 text-center">
             {/out of date/.test(query.error.message)
               ? query.error.message
-              : "Couldn't load programs. Please refresh."}
+              : "Couldn't load cohorts. Please refresh."}
           </p>
         ) : visible.length === 0 ? (
           <p className="ii-text-subtle py-16 text-center">Nothing here yet — check back soon.</p>
