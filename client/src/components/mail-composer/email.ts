@@ -26,7 +26,7 @@ export interface EmailBranding {
   heroImageUrl?: string;
 }
 
-const DEFAULT_HERO_IMAGE_URL = 'https://the-next-minds.vercel.app/next-mind-logo.png';
+const DEFAULT_HERO_IMAGE_URL = 'https://the-next-minds.vercel.app/logo.png';
 const isWebUrl = (value: string) => /^https?:\/\//i.test(value);
 
 export const generateEmailHtml = (content: string, attachments: Attachment[], branding: EmailBranding = {}) => {

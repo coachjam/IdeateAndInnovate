@@ -1,3 +1,5 @@
+"use client";
+
 import { useEffect, useMemo, useRef } from "react";
 import { trpc } from "@/lib/trpc";
 import { createGeneralMailSender, createMediaAttachmentService } from "./adapters";
@@ -48,7 +50,7 @@ export function ComposerPopup({ children }: { children: React.ReactNode }) {
   }, []);
   return (
     <div className="fixed inset-0 z-[60] overflow-y-auto bg-black/70 p-3 backdrop-blur-sm sm:p-8" role="dialog" aria-modal="true">
-      <div className="mx-auto max-w-6xl">{children}</div>
+      <div className="mail-composer-scope mx-auto max-w-6xl">{children}</div>
     </div>
   );
 }

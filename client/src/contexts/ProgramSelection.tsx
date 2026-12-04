@@ -1,3 +1,5 @@
+"use client";
+
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
 
@@ -12,10 +14,21 @@ const valid = (p: any): p is PickedProgram => p && Number.isInteger(p.id) && typ
 
 /** Programs the visitor has ticked. Survives navigation (and refresh) via sessionStorage. */
 export function ProgramSelectionProvider({ children }: { children: React.ReactNode }) {
-  const [picked, setPicked] = useState<PickedProgram[]>(() => {
-    try { const v = JSON.parse(sessionStorage.getItem(KEY) || "[]"); return Array.isArray(v) ? v.filter(valid).slice(0, MAX_SELECTED) : []; } catch { return []; }
-  });
-  useEffect(() => { try { sessionStorage.setItem(KEY, JSON.stringify(picked)); } catch {} }, [picked]);
+  const [picked, setPicked] = useState<PickedProgram[]>([]);
+  const [hydrated, setHydrated] = useState(false);
+
+  useEffect(() => {
+    try {
+      const v = JSON.parse(window.sessionStorage.getItem(KEY) || "[]");
+      if (Array.isArray(v)) setPicked(v.filter(valid).slice(0, MAX_SELECTED));
+    } catch {}
+    setHydrated(true);
+  }, []);
+
+  useEffect(() => {
+    if (!hydrated) return;
+    try { window.sessionStorage.setItem(KEY, JSON.stringify(picked)); } catch {}
+  }, [picked, hydrated]);
 
   const toggle = useCallback((p: PickedProgram) => {
     setPicked(cur => {

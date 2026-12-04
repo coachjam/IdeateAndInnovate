@@ -1,3 +1,5 @@
+"use client";
+
 import { trpc } from "@/lib/trpc";
 import { usePageMeta } from "@/lib/seo";
 import { useState } from "react";
@@ -17,8 +19,8 @@ export default function Partner() {
   return (
     <PageShell>
       <section className="max-w-2xl py-10 sm:py-14">
-        <h1 className="font-display text-4xl font-semibold tracking-tight text-white sm:text-5xl">Partner with NEXT MIND</h1>
-        <p className="mt-3 leading-7 text-slate-300">Speak, train, sponsor or build with us. Tell us what you have in mind and the team will get back to you.</p>
+        <h1 className="ii-heading font-display text-4xl font-semibold tracking-tight sm:text-5xl">Partner with NEXT MIND</h1>
+        <p className="ii-text-muted mt-3 leading-7">Speak, train, sponsor or build with us. Tell us what you have in mind and the team will get back to you.</p>
         <div className="mt-8">
           {send.isSuccess ? <Thanks title="Thank you!">We've received your proposal and will reach out by email soon.</Thanks> : (
             <form onSubmit={submit} className="glass relative space-y-4 rounded-3xl p-6 sm:p-8">

@@ -56,7 +56,7 @@ export type ProgramSeoInput = {
 export function programMeta(origin: string, p: ProgramSeoInput): PageMeta {
   const url = `${origin}/programs/${p.slug}`;
   const description = truncate(p.seoDescription || p.shortDescription || (p.fullDescription ?? "").split("\n")[0] || DEFAULT_DESCRIPTION);
-  const image = absoluteUrl(origin, p.seoImageUrl || p.coverImageUrl) ?? `${origin}/next-mind-logo.png`;
+  const image = absoluteUrl(origin, p.seoImageUrl || p.coverImageUrl) ?? `${origin}/preview.png`;
   const title = p.seoTitle || `${p.title} — ${SITE_NAME}`;
   let jsonLd: Record<string, unknown> | undefined;
   if (p.startAt) {
@@ -81,7 +81,7 @@ export const STATIC_PAGES: Record<string, { title: string; description: string; 
 
 export function staticMeta(origin: string, path: string): PageMeta | null {
   const page = STATIC_PAGES[path];
-  return page ? { ...page, url: `${origin}${path}`, image: `${origin}/next-mind-logo.png` } : null;
+  return page ? { ...page, url: `${origin}${path}`, image: `${origin}/preview.png` } : null;
 }
 
 export function buildRobots(origin: string): string {

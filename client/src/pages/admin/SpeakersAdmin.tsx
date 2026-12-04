@@ -1,3 +1,5 @@
+"use client";
+
 import { trpc } from "@/lib/trpc";
 import { Plus } from "lucide-react";
 import { useState } from "react";
@@ -33,7 +35,7 @@ export default function SpeakersAdmin() {
   return (
     <div>
       <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
-        <div><div className="text-xs font-semibold uppercase tracking-[.18em] text-yellow-200">Content</div><h1 className="font-display mt-3 text-3xl font-semibold sm:text-4xl">Speakers</h1><p className="mt-2 text-sm text-slate-400">Reusable across programs. Assign them (with a topic) inside each program.</p></div>
+        <div><div className="ii-text-accent text-xs font-semibold uppercase tracking-[.18em]">Content</div><h1 className="ii-heading font-display mt-3 text-3xl font-semibold sm:text-4xl">Speakers</h1><p className="ii-text-muted mt-2 text-sm">Reusable across programs. Assign them (with a topic) inside each program.</p></div>
         <Btn onClick={() => open("new")}><Plus className="h-4 w-4" /> New speaker</Btn>
       </div>
 
@@ -52,10 +54,10 @@ export default function SpeakersAdmin() {
       )}
 
       <div className="mt-6 grid gap-3 sm:grid-cols-2">
-        {q.isLoading ? <Loading /> : (q.data ?? []).length === 0 ? <div className="rounded-2xl border border-white/10 p-12 text-center text-sm text-slate-500 sm:col-span-2">No speakers yet.</div> : q.data!.map(s => (
+        {q.isLoading ? <Loading /> : (q.data ?? []).length === 0 ? <div className="ii-border ii-text-subtle rounded-2xl border p-12 text-center text-sm sm:col-span-2">No speakers yet.</div> : q.data!.map(s => (
           <div key={s.id} className="glass flex items-center gap-4 rounded-2xl p-4">
-            {s.photoUrl ? <img src={s.photoUrl} alt="" className="h-14 w-14 rounded-full object-cover" /> : <div className="grid h-14 w-14 place-items-center rounded-full bg-white/10 font-semibold">{s.name[0]}</div>}
-            <div className="min-w-0 flex-1"><div className="truncate font-semibold text-white">{s.name}</div><div className="truncate text-xs text-slate-500">{s.role}</div></div>
+            {s.photoUrl ? <img src={s.photoUrl} alt="" className="h-14 w-14 rounded-full object-cover" /> : <div className="ii-pill-badge grid h-14 w-14 place-items-center rounded-full font-semibold">{s.name[0]}</div>}
+            <div className="min-w-0 flex-1"><div className="ii-text truncate font-semibold">{s.name}</div><div className="ii-text-subtle truncate text-xs">{s.role}</div></div>
             <Btn variant="ghost" onClick={() => open(s.id)}>Edit</Btn>
             <Btn variant="danger" busy={remove.isPending && remove.variables?.id === s.id} onClick={() => { if (confirm(`Delete ${s.name}? They will be removed from every program.`)) remove.mutate({ id: s.id }); }}>Delete</Btn>
           </div>

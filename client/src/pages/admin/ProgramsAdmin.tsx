@@ -1,3 +1,5 @@
+"use client";
+
 import { trpc } from "@/lib/trpc";
 import { ArrowDown, ArrowUp, ExternalLink, Plus, X } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
@@ -24,28 +26,28 @@ function ProgramList({ onEdit }: { onEdit: (id: number | "new") => void }) {
   return (
     <div>
       <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
-        <div><div className="text-xs font-semibold uppercase tracking-[.18em] text-yellow-200">Content</div><h1 className="font-display mt-3 text-3xl font-semibold sm:text-4xl">Programs & webinars</h1><p className="mt-2 text-sm text-slate-400">Create, publish and archive everything shown on /programs.</p></div>
+        <div><div className="ii-text-accent text-xs font-semibold uppercase tracking-[.18em]">Content</div><h1 className="ii-heading font-display mt-3 text-3xl font-semibold sm:text-4xl">Programs & webinars</h1><p className="ii-text-muted mt-2 text-sm">Create, publish and archive everything shown on /programs.</p></div>
         <Btn onClick={() => onEdit("new")}><Plus className="h-4 w-4" /> New program</Btn>
       </div>
-      <div className="mt-6 flex overflow-x-auto rounded-xl border border-white/10 bg-white/[.03] p-1 sm:w-fit">
-        {[["ALL", "All"], ["UPCOMING", "Upcoming"], ["ONGOING", "Ongoing"], ["COMPLETED", "Completed"], ["ARCHIVED", "Archived"]].map(([v, l]) => <button key={v} onClick={() => setFilter(v)} className={`whitespace-nowrap rounded-lg px-3 py-2 text-sm ${filter === v ? "bg-yellow-300 text-slate-950" : "text-slate-400 hover:text-white"}`}>{l}</button>)}
+      <div className="ii-surface-subtle ii-border mt-6 flex overflow-x-auto rounded-xl border p-1 sm:w-fit">
+        {[["ALL", "All"], ["UPCOMING", "Upcoming"], ["ONGOING", "Ongoing"], ["COMPLETED", "Completed"], ["ARCHIVED", "Archived"]].map(([v, l]) => <button key={v} onClick={() => setFilter(v)} className={`whitespace-nowrap rounded-lg px-3 py-2 text-sm font-medium transition ${filter === v ? "ii-btn-primary" : "ii-text-muted hover:text-[var(--ii-ink)]"}`}>{l}</button>)}
       </div>
       <div className="mt-6 space-y-3">
-        {q.isLoading ? <Loading /> : rows.length === 0 ? <div className="rounded-2xl border border-white/10 p-12 text-center text-sm text-slate-500">No programs here yet.</div> : rows.map(p => {
+        {q.isLoading ? <Loading /> : rows.length === 0 ? <div className="ii-border ii-text-subtle rounded-2xl border p-12 text-center text-sm">No programs here yet.</div> : rows.map(p => {
           const state = p.archivedAt ? "Archived" : p.publishedAt ? "Published" : "Draft";
           return (
             <div key={p.id} className="glass flex flex-col gap-4 rounded-2xl p-5 sm:flex-row sm:items-center">
               <div className="min-w-0 flex-1">
                 <div className="flex flex-wrap items-center gap-2 text-[11px] font-semibold uppercase tracking-wide">
-                  <span className={`rounded-full px-2.5 py-1 ${state === "Published" ? "bg-emerald-400/15 text-emerald-200" : state === "Draft" ? "bg-yellow-300/15 text-yellow-100" : "bg-white/10 text-slate-300"}`}>{state}</span>
-                  <span className="text-slate-400">{TYPES.find(t => t[0] === p.type)?.[1]} · {STATUSES.find(s => s[0] === p.status)?.[1]}</span>
+                  <span className={`rounded-full border px-2.5 py-1 ${state === "Published" ? "ii-status-success" : state === "Draft" ? "border-[#051E6A]/25 bg-white/80 text-[#020C32] dark:border-[#CEDAFF]/35 dark:bg-[#CEDAFF]/14 dark:text-[#F2F5FF]" : "ii-status-neutral"}`}>{state}</span>
+                  <span className="ii-text-subtle">{TYPES.find(t => t[0] === p.type)?.[1]} · {STATUSES.find(s => s[0] === p.status)?.[1]}</span>
                 </div>
-                <div className="mt-2 truncate font-semibold text-white">{p.title}</div>
-                <div className="truncate text-xs text-slate-500">/programs/{p.slug}{p.startAt ? ` · ${new Date(p.startAt).toLocaleString()}` : ""}</div>
+                <div className="ii-text mt-2 truncate font-semibold">{p.title}</div>
+                <div className="ii-text-subtle truncate text-xs">/programs/{p.slug}{p.startAt ? ` · ${new Date(p.startAt).toLocaleString()}` : ""}</div>
               </div>
               <div className="flex flex-wrap gap-2">
                 <Btn variant="ghost" onClick={() => onEdit(p.id)}>Edit</Btn>
-                {p.publishedAt && !p.archivedAt && <a href={`/programs/${p.slug}`} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 rounded-xl border border-white/15 px-3 py-2.5 text-sm text-slate-200 hover:bg-white/5"><ExternalLink className="h-4 w-4" /></a>}
+                {p.publishedAt && !p.archivedAt && <a href={`/programs/${p.slug}`} target="_blank" rel="noreferrer" className="ii-btn-secondary inline-flex items-center gap-1 rounded-xl px-3 py-2.5 text-sm"><ExternalLink className="h-4 w-4" /></a>}
                 {!p.archivedAt && <Btn variant="ghost" busy={publish.isPending && publish.variables?.id === p.id} onClick={() => publish.mutate({ id: p.id, published: !p.publishedAt })}>{p.publishedAt ? "Unpublish" : "Publish"}</Btn>}
                 <Btn variant={p.archivedAt ? "ghost" : "danger"} busy={archive.isPending && archive.variables?.id === p.id} onClick={() => archive.mutate({ id: p.id, archived: !p.archivedAt })}>{p.archivedAt ? "Restore" : "Archive"}</Btn>
               </div>
@@ -111,11 +113,11 @@ function ProgramEditor({ id, onBack }: { id: number | "new"; onBack: () => void 
   return (
     <div className="space-y-5">
       <div className="flex items-center justify-between gap-3">
-        <button onClick={onBack} className="text-sm text-slate-400 hover:text-white">← All programs</button>
+        <button onClick={onBack} className="ii-text-subtle text-sm transition hover:text-[var(--ii-ink)]">← All programs</button>
         <Btn busy={busy} onClick={save}>Save</Btn>
       </div>
-      <h1 className="font-display text-3xl font-semibold">{pid ? "Edit program" : "New program"}</h1>
-      {!pid && <p className="text-sm text-slate-400">New programs are saved as drafts. Publish from the list when ready.</p>}
+      <h1 className="ii-heading font-display text-3xl font-semibold">{pid ? "Edit program" : "New program"}</h1>
+      {!pid && <p className="ii-text-muted text-sm">New programs are saved as drafts. Publish from the list when ready.</p>}
 
       <Section title="Basics">
         <Text label="Title" required value={f.title} onChange={v => { set("title", v); if (!slugTouched) set("slug", slugify(v)); }} />
@@ -151,25 +153,25 @@ function ProgramEditor({ id, onBack }: { id: number | "new"; onBack: () => void 
       )}
 
       <section className="glass rounded-2xl p-5 sm:p-6">
-        <h2 className="font-display font-semibold text-white">Speakers</h2>
+        <h2 className="ii-heading font-display font-semibold">Speakers</h2>
         <div className="mt-5 space-y-3">
-          {sp.length === 0 && <p className="text-sm text-slate-500">No speakers added.</p>}
+          {sp.length === 0 && <p className="ii-text-subtle text-sm">No speakers added.</p>}
           {sp.map((row, i) => {
             const s = allSpeakers.data?.find(x => x.id === row.speakerId);
             return (
-              <div key={row.speakerId} className="flex flex-col gap-3 rounded-xl border border-white/10 p-3 sm:flex-row sm:items-center">
-                <div className="w-44 shrink-0 text-sm font-medium text-white">{s?.name ?? `Speaker #${row.speakerId}`}<div className="text-xs font-normal text-slate-500">{s?.role}</div></div>
-                <input value={row.topic} onChange={e => setSp(r => r.map((x, j) => j === i ? { ...x, topic: e.target.value } : x))} placeholder="Topic / session" className="min-w-0 flex-1 rounded-xl border border-white/10 bg-[#101827] px-3 py-2.5 text-sm text-white placeholder:text-slate-600" />
+              <div key={row.speakerId} className="ii-border flex flex-col gap-3 rounded-xl border p-3 sm:flex-row sm:items-center">
+                <div className="ii-text w-44 shrink-0 text-sm font-medium">{s?.name ?? `Speaker #${row.speakerId}`}<div className="ii-text-subtle text-xs font-normal">{s?.role}</div></div>
+                <input value={row.topic} onChange={e => setSp(r => r.map((x, j) => j === i ? { ...x, topic: e.target.value } : x))} placeholder="Topic / session" className="ii-input min-w-0 flex-1 rounded-xl px-3 py-2.5 text-sm" />
                 <div className="flex gap-1">
-                  <button type="button" aria-label="Move up" onClick={() => move(i, -1)} className="rounded-lg p-2 hover:bg-white/10"><ArrowUp className="h-4 w-4" /></button>
-                  <button type="button" aria-label="Move down" onClick={() => move(i, 1)} className="rounded-lg p-2 hover:bg-white/10"><ArrowDown className="h-4 w-4" /></button>
-                  <button type="button" aria-label="Remove" onClick={() => setSp(r => r.filter((_, j) => j !== i))} className="rounded-lg p-2 text-red-300 hover:bg-red-400/10"><X className="h-4 w-4" /></button>
+                  <button type="button" aria-label="Move up" onClick={() => move(i, -1)} className="ii-text-muted rounded-lg p-2 hover:bg-[var(--ii-surface-subtle)]"><ArrowUp className="h-4 w-4" /></button>
+                  <button type="button" aria-label="Move down" onClick={() => move(i, 1)} className="ii-text-muted rounded-lg p-2 hover:bg-[var(--ii-surface-subtle)]"><ArrowDown className="h-4 w-4" /></button>
+                  <button type="button" aria-label="Remove" onClick={() => setSp(r => r.filter((_, j) => j !== i))} className="ii-status-danger rounded-lg border p-2 hover:opacity-90"><X className="h-4 w-4" /></button>
                 </div>
               </div>
             );
           })}
           {unpicked.length > 0 && (
-            <select value="" onChange={e => e.target.value && setSp(r => [...r, { speakerId: Number(e.target.value), topic: "" }])} className="w-full rounded-xl border border-white/10 bg-[#101827] px-4 py-3 text-sm text-slate-300 sm:w-72">
+            <select value="" onChange={e => e.target.value && setSp(r => [...r, { speakerId: Number(e.target.value), topic: "" }])} className="ii-input w-full rounded-xl px-4 py-3 text-sm sm:w-72">
               <option value="">+ Add speaker…</option>
               {unpicked.map(s => <option key={s.id} value={s.id}>{s.name}</option>)}
             </select>

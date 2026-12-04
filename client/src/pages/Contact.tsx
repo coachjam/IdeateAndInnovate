@@ -1,3 +1,5 @@
+"use client";
+
 import { trpc } from "@/lib/trpc";
 import { usePageMeta } from "@/lib/seo";
 import { useState } from "react";
@@ -15,8 +17,8 @@ export default function Contact() {
   return (
     <PageShell>
       <section className="max-w-2xl py-10 sm:py-14">
-        <h1 className="font-display text-4xl font-semibold tracking-tight text-white sm:text-5xl">Contact</h1>
-        <p className="mt-3 leading-7 text-slate-300">Questions, feedback or ideas? Send us a message.</p>
+        <h1 className="ii-heading font-display text-4xl font-semibold tracking-tight sm:text-5xl">Contact</h1>
+        <p className="ii-text-muted mt-3 leading-7">Questions, feedback or ideas? Send us a message.</p>
         <div className="mt-8">
           {send.isSuccess ? <Thanks title="Message sent!">Thanks for reaching out — we'll reply by email.</Thanks> : (
             <form onSubmit={submit} className="glass relative space-y-4 rounded-3xl p-6 sm:p-8">

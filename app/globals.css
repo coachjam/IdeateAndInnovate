@@ -1,0 +1,420 @@
+@import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap');
+@import "tailwindcss";
+@import "tw-animate-css";
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-sidebar: var(--sidebar);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar-primary: var(--sidebar-primary);
+  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-ring: var(--sidebar-ring);
+  --radius-sm: calc(var(--radius) - 4px);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) + 4px);
+}
+
+:root {
+  --radius: 0.95rem;
+
+  /* I&I Ice Blue Brand Colours */
+  --ii-ice-blue: #CEDAFF;
+  --ii-ice-blue-light: #F2F5FF;
+  --ii-ice-blue-dark: #AFC4FF;
+
+  /* I&I Brand Gradient (Secondary Brand Gradient) */
+  --ii-ice-blue-gradient: linear-gradient(
+    135deg,
+    var(--ii-ice-blue-light) 0%,
+    var(--ii-ice-blue) 55%,
+    var(--ii-ice-blue-dark) 100%
+  );
+
+  /* I&I Original Deep-Blue Logo Gradient (Primary Brand Gradient) */
+  --ii-logo-gradient: linear-gradient(
+    90deg,
+    #020C32 0%,
+    #04154F 30%,
+    #051E6A 55%,
+    #062D9A 78%,
+    #073BBB 100%
+  );
+
+  /* Pure White Tertiary Neutral */
+  --ii-white: #FFFFFF;
+
+  /* Default (Dark Mode) Semantic Tokens */
+  color-scheme: dark;
+  --background: #020C32;
+  --foreground: #FFFFFF;
+  --card: #04154F;
+  --card-foreground: #FFFFFF;
+  --popover: #04154F;
+  --popover-foreground: #FFFFFF;
+  --primary: #CEDAFF;
+  --primary-foreground: #020C32;
+  --secondary: #051E6A;
+  --secondary-foreground: #FFFFFF;
+  --muted: rgba(255, 255, 255, 0.08);
+  --muted-foreground: rgba(255, 255, 255, 0.72);
+  --accent: rgba(206, 218, 255, 0.14);
+  --accent-foreground: #FFFFFF;
+  --destructive: #f43f5e;
+  --destructive-foreground: #FFFFFF;
+  --border: rgba(255, 255, 255, 0.14);
+  --input: rgba(255, 255, 255, 0.18);
+  --ring: #CEDAFF;
+  --sidebar: #020C32;
+  --sidebar-foreground: #FFFFFF;
+  --sidebar-primary: #CEDAFF;
+  --sidebar-primary-foreground: #020C32;
+  --sidebar-accent: rgba(206, 218, 255, 0.12);
+  --sidebar-accent-foreground: #FFFFFF;
+  --sidebar-border: rgba(255, 255, 255, 0.12);
+  --sidebar-ring: #CEDAFF;
+
+  /* I&I Mode-Adaptive Design Tokens (Dark Mode) */
+  --ii-page-bg: var(--ii-logo-gradient);
+  --ii-shell-sidebar-bg: linear-gradient(180deg, rgba(2, 12, 50, 0.96) 0%, rgba(4, 21, 79, 0.94) 100%);
+  --ii-shell-header-bg: rgba(2, 12, 50, 0.86);
+  --ii-floating-bg: linear-gradient(90deg, rgba(2, 12, 50, 0.95) 0%, rgba(5, 30, 106, 0.94) 60%, rgba(7, 59, 187, 0.92) 100%);
+  --ii-surface-bg: linear-gradient(135deg, rgba(2, 12, 50, 0.78) 0%, rgba(5, 30, 106, 0.56) 65%, rgba(7, 59, 187, 0.34) 100%);
+  --ii-surface-subtle: rgba(255, 255, 255, 0.05);
+  --ii-surface-border: rgba(206, 218, 255, 0.24);
+  --ii-surface-shadow: 0 24px 64px rgba(2, 12, 50, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.12);
+  --ii-ink: #FFFFFF;
+  --ii-ink-muted: rgba(255, 255, 255, 0.82);
+  --ii-ink-subtle: rgba(255, 255, 255, 0.62);
+  --ii-accent-ink: #CEDAFF;
+  --ii-accent-ink-hover: #FFFFFF;
+  --ii-cta-bg: var(--ii-ice-blue-gradient);
+  --ii-cta-fg: #020C32;
+  --ii-input-bg: rgba(2, 12, 50, 0.76);
+  --ii-input-border: rgba(206, 218, 255, 0.24);
+  --ii-input-fg: #FFFFFF;
+  --ii-input-placeholder: rgba(255, 255, 255, 0.46);
+  --ii-focus-outline: #CEDAFF;
+  --ii-grid-line: rgba(255, 255, 255, 0.04);
+  --ii-hero-accent-gradient: var(--ii-ice-blue-gradient);
+  --ii-heading-accent: #FFFFFF;
+  --ii-badge-bg: rgba(206, 218, 255, 0.14);
+  --ii-badge-border: rgba(206, 218, 255, 0.34);
+  --ii-badge-fg: #F2F5FF;
+
+  /* Functional Semantic Status Tokens (Dark Mode) */
+  --ii-status-success-bg: rgba(16, 185, 129, 0.15);
+  --ii-status-success-border: rgba(110, 231, 183, 0.35);
+  --ii-status-success-fg: #a7f3d0;
+  --ii-status-danger-bg: rgba(244, 63, 94, 0.15);
+  --ii-status-danger-border: rgba(253, 164, 175, 0.35);
+  --ii-status-danger-fg: #fecdd3;
+  --ii-status-info-bg: rgba(56, 189, 248, 0.15);
+  --ii-status-info-border: rgba(125, 211, 252, 0.35);
+  --ii-status-info-fg: #bae6fd;
+  --ii-status-violet-bg: rgba(167, 139, 250, 0.15);
+  --ii-status-violet-border: rgba(196, 181, 253, 0.35);
+  --ii-status-violet-fg: #ddd6fe;
+}
+
+html.light {
+  color-scheme: light;
+  --background: #FFFFFF;
+  --foreground: #020C32;
+  --card: #F2F5FF;
+  --card-foreground: #020C32;
+  --popover: #FFFFFF;
+  --popover-foreground: #020C32;
+  --primary: #051E6A;
+  --primary-foreground: #FFFFFF;
+  --secondary: #CEDAFF;
+  --secondary-foreground: #020C32;
+  --muted: #F2F5FF;
+  --muted-foreground: rgba(2, 12, 50, 0.72);
+  --accent: #CEDAFF;
+  --accent-foreground: #020C32;
+  --destructive: #be123c;
+  --destructive-foreground: #FFFFFF;
+  --border: rgba(5, 30, 106, 0.18);
+  --input: rgba(5, 30, 106, 0.24);
+  --ring: #062D9A;
+  --sidebar: #F2F5FF;
+  --sidebar-foreground: #020C32;
+  --sidebar-primary: #051E6A;
+  --sidebar-primary-foreground: #FFFFFF;
+  --sidebar-accent: rgba(206, 218, 255, 0.55);
+  --sidebar-accent-foreground: #020C32;
+  --sidebar-border: rgba(5, 30, 106, 0.16);
+  --sidebar-ring: #062D9A;
+
+  /* I&I Mode-Adaptive Design Tokens (Light Mode) */
+  --ii-page-bg: #FFFFFF;
+  --ii-shell-sidebar-bg: var(--ii-ice-blue-gradient);
+  --ii-shell-header-bg: rgba(255, 255, 255, 0.92);
+  --ii-floating-bg: var(--ii-ice-blue-gradient);
+  --ii-surface-bg: var(--ii-ice-blue-gradient);
+  --ii-surface-subtle: rgba(206, 218, 255, 0.36);
+  --ii-surface-border: rgba(5, 30, 106, 0.18);
+  --ii-surface-shadow: 0 18px 46px rgba(2, 12, 50, 0.08), inset 0 1px 0 rgba(255, 255, 255, 0.82);
+  --ii-ink: #020C32;
+  --ii-ink-muted: rgba(2, 12, 50, 0.8);
+  --ii-ink-subtle: rgba(4, 21, 79, 0.64);
+  --ii-accent-ink: #062D9A;
+  --ii-accent-ink-hover: #020C32;
+  --ii-cta-bg: var(--ii-logo-gradient);
+  --ii-cta-fg: #FFFFFF;
+  --ii-input-bg: #FFFFFF;
+  --ii-input-border: rgba(5, 30, 106, 0.24);
+  --ii-input-fg: #020C32;
+  --ii-input-placeholder: rgba(4, 21, 79, 0.45);
+  --ii-focus-outline: #051E6A;
+  --ii-grid-line: rgba(5, 30, 106, 0.045);
+  --ii-hero-accent-gradient: var(--ii-logo-gradient);
+  --ii-heading-accent: #04154F;
+  --ii-badge-bg: var(--ii-ice-blue-gradient);
+  --ii-badge-border: rgba(5, 30, 106, 0.22);
+  --ii-badge-fg: #020C32;
+
+  /* Functional Semantic Status Tokens (Light Mode - WCAG AA+ on White & Ice Blue) */
+  --ii-status-success-bg: rgba(5, 150, 105, 0.12);
+  --ii-status-success-border: rgba(5, 150, 105, 0.32);
+  --ii-status-success-fg: #065f46;
+  --ii-status-danger-bg: rgba(225, 29, 72, 0.1);
+  --ii-status-danger-border: rgba(190, 18, 60, 0.3);
+  --ii-status-danger-fg: #9f1239;
+  --ii-status-info-bg: rgba(2, 132, 199, 0.12);
+  --ii-status-info-border: rgba(3, 105, 161, 0.3);
+  --ii-status-info-fg: #075985;
+  --ii-status-violet-bg: rgba(109, 40, 217, 0.12);
+  --ii-status-violet-border: rgba(91, 33, 182, 0.3);
+  --ii-status-violet-fg: #5b21b6;
+}
+
+* { box-sizing: border-box; }
+html, body, #root { min-height: 100%; }
+body {
+  margin: 0;
+  background: var(--ii-page-bg);
+  background-attachment: fixed;
+  color: var(--ii-ink);
+  font-family: 'DM Sans', system-ui, sans-serif;
+}
+button, input, select, textarea { font: inherit; }
+button:focus-visible,
+a:focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible {
+  outline: 2px solid var(--ii-focus-outline);
+  outline-offset: 2px;
+}
+
+.font-display { font-family: 'Space Grotesk', system-ui, sans-serif; }
+
+/* Brand Gradient Utility Classes */
+.ii-logo-gradient { background: var(--ii-logo-gradient); }
+.ii-gradient-text {
+  background: var(--ii-logo-gradient);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+.ii-gradient-surface { background: var(--ii-ice-blue-gradient); }
+:where(.ii-gradient-border) { position: relative; border: 1px solid transparent; }
+.ii-gradient-border::before {
+  content: "";
+  position: absolute;
+  inset: -1px;
+  padding: 1px;
+  border-radius: inherit;
+  background: var(--ii-logo-gradient);
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+  pointer-events: none;
+}
+
+/* Mode-aware Hero & Typography Helpers */
+.text-gradient {
+  background: var(--ii-hero-accent-gradient);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+.ii-heading {
+  color: var(--ii-ink);
+}
+html.light .ii-heading {
+  background: var(--ii-logo-gradient);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+.ii-text { color: var(--ii-ink); }
+.ii-text-muted { color: var(--ii-ink-muted); }
+.ii-text-subtle { color: var(--ii-ink-subtle); }
+.ii-text-accent { color: var(--ii-accent-ink); }
+.ii-text-accent:hover { color: var(--ii-accent-ink-hover); }
+
+/* Mode-aware Page & Surface Treatments */
+.ii-page-shell {
+  background: var(--ii-page-bg);
+  color: var(--ii-ink);
+}
+.ii-sidebar-surface {
+  background: var(--ii-shell-sidebar-bg);
+  border-color: var(--ii-surface-border);
+}
+.ii-header-surface {
+  background: var(--ii-shell-header-bg);
+  border-color: var(--ii-surface-border);
+}
+.ii-floating-bar {
+  background: var(--ii-floating-bg);
+  border: 1px solid var(--ii-surface-border);
+  box-shadow: var(--ii-surface-shadow);
+  color: var(--ii-ink);
+}
+.glass {
+  background: var(--ii-surface-bg);
+  border: 1px solid var(--ii-surface-border);
+  box-shadow: var(--ii-surface-shadow);
+  backdrop-filter: blur(18px);
+  color: var(--ii-ink);
+}
+.ii-surface-subtle {
+  background: var(--ii-surface-subtle);
+  border-color: var(--ii-surface-border);
+}
+.ii-border { border-color: var(--ii-surface-border); }
+.ii-divide > :not(:first-child) { border-color: var(--ii-surface-border); }
+
+/* Mode-aware Interactive Controls */
+.ii-btn-primary {
+  background: var(--ii-cta-bg);
+  color: var(--ii-cta-fg);
+  border: 1px solid transparent;
+  transition: filter 160ms ease, transform 160ms ease, box-shadow 160ms ease;
+}
+.ii-btn-primary:hover:not(:disabled) {
+  filter: brightness(1.06);
+}
+.ii-btn-secondary {
+  background: transparent;
+  color: var(--ii-ink);
+  border: 1px solid var(--ii-surface-border);
+  transition: background-color 160ms ease, border-color 160ms ease;
+}
+html.light .ii-btn-secondary {
+  background: #FFFFFF;
+}
+.ii-btn-secondary:hover:not(:disabled) {
+  background: var(--ii-surface-subtle);
+  border-color: var(--ii-accent-ink);
+}
+.ii-pill-badge {
+  background: var(--ii-badge-bg);
+  border: 1px solid var(--ii-badge-border);
+  color: var(--ii-badge-fg);
+}
+.ii-input {
+  background: var(--ii-input-bg);
+  border: 1px solid var(--ii-input-border);
+  color: var(--ii-input-fg);
+}
+.ii-input::placeholder {
+  color: var(--ii-input-placeholder);
+}
+.ii-progress-track {
+  background: var(--ii-surface-subtle);
+}
+.ii-progress-fill {
+  background: var(--ii-cta-bg);
+}
+.ii-dot-accent {
+  background: var(--ii-cta-bg);
+}
+
+/* Mode-aware Functional Semantic Status Treatments */
+.ii-status-success {
+  background: var(--ii-status-success-bg);
+  border-color: var(--ii-status-success-border);
+  color: var(--ii-status-success-fg);
+}
+.ii-status-danger {
+  background: var(--ii-status-danger-bg);
+  border-color: var(--ii-status-danger-border);
+  color: var(--ii-status-danger-fg);
+}
+.ii-status-info {
+  background: var(--ii-status-info-bg);
+  border-color: var(--ii-status-info-border);
+  color: var(--ii-status-info-fg);
+}
+.ii-status-violet {
+  background: var(--ii-status-violet-bg);
+  border-color: var(--ii-status-violet-border);
+  color: var(--ii-status-violet-fg);
+}
+.ii-status-neutral {
+  background: var(--ii-surface-subtle);
+  border-color: var(--ii-surface-border);
+  color: var(--ii-ink-muted);
+}
+
+/* Light-mode native CSS mask for transparent /logo.png */
+.ii-logo-masked {
+  background: var(--ii-logo-gradient);
+  -webkit-mask: url('/logo.png') center / contain no-repeat;
+  mask: url('/logo.png') center / contain no-repeat;
+}
+
+/* Mode-adaptive Floating Logo Background layer toggles (pure CSS, zero GSAP restart) */
+.ii-floating-logo-tone { opacity: 1; }
+html.light .ii-floating-logo-tone { opacity: 0.78; }
+html.light .ii-floating-logo-dark { display: none; }
+html.dark .ii-floating-logo-light,
+:root:not(.light) .ii-floating-logo-light { display: none; }
+
+.grid-lines {
+  background-image:
+    linear-gradient(var(--ii-grid-line) 1px, transparent 1px),
+    linear-gradient(90deg, var(--ii-grid-line) 1px, transparent 1px);
+  background-size: 48px 48px;
+}
+
+@keyframes float-in {
+  from { opacity: 0; transform: translateY(10px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+.animate-float-in { animation: float-in .35s cubic-bezier(.23, 1, .32, 1) both; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: .001ms !important;
+    transition-duration: .001ms !important;
+  }
+}

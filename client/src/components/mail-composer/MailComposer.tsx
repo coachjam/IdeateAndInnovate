@@ -1,3 +1,5 @@
+"use client";
+
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { AttachmentList } from './AttachmentList';
 import { PreviewPane } from './PreviewPane';
@@ -106,7 +108,7 @@ export function MailComposer({ mailSender, draftService: draftServiceProp, attac
     const label = window.prompt('Button label', 'Learn more');
     const url = label ? window.prompt('Button URL', 'https://') : null;
     if (!label || !url) return;
-    document.execCommand('insertHTML', false, `<a href="${url}" style="display:inline-block;padding:12px 18px;background:#f6cf64;color:#0f1726;text-decoration:none;border-radius:8px;font-weight:bold;">${label}</a>`);
+    document.execCommand('insertHTML', false, `<a href="${url}" style="display:inline-block;padding:12px 18px;background:linear-gradient(90deg,#020C32 0%,#04154F 30%,#051E6A 55%,#062D9A 78%,#073BBB 100%);color:#FFFFFF;text-decoration:none;border-radius:8px;font-weight:bold;">${label}</a>`);
     const editor = document.querySelector('.rich-editor');
     if (editor) updateDraft({ content: editor.innerHTML });
   };
@@ -176,7 +178,7 @@ export function MailComposer({ mailSender, draftService: draftServiceProp, attac
 
   const saveLabel = saveStatus === 'saving' ? 'Saving…' : saveStatus === 'saved' ? 'Saved to drafts' : saveStatus === 'error' ? 'Save failed' : 'Changes not saved';
 
-  return <div className={`composer-layout ${showPreview ? 'with-preview' : ''}`}>
+  return <div className={`mail-composer-scope composer-layout ${showPreview ? 'with-preview' : ''}`}>
     <section className={`composer-window ${isMaximized ? 'maximized' : ''}`} aria-label={isTemplate ? 'Edit email template' : singleUse ? 'Reply' : 'New message'}>
       <header className="composer-header">
         <div className="composer-title"><span className="mail-mark">✦</span><div><span className="eyebrow">{isTemplate ? 'Email template' : singleUse ? 'Reply' : 'New message'}</span><h1>{title || draft.subject || 'Untitled note'}</h1></div></div>

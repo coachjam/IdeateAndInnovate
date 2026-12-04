@@ -1,3 +1,5 @@
+"use client";
+
 import { trpc } from "@/lib/trpc";
 import { Plus } from "lucide-react";
 import { useState } from "react";
@@ -48,12 +50,12 @@ export default function RemindersAdmin() {
       <div className="glass rounded-2xl p-5 sm:p-6">
         <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-start">
           <div>
-            <h2 className="font-display font-semibold text-white">Reminders & follow-ups</h2>
-            <p className="mt-2 max-w-2xl text-sm leading-6 text-slate-400">Sent automatically to everyone registered for a program: reminders before it starts, follow-ups after it ends. Each person gets each email once. Add as many as you like, change the timing, or pause one.</p>
+            <h2 className="ii-heading font-display font-semibold">Reminders & follow-ups</h2>
+            <p className="ii-text-muted mt-2 max-w-2xl text-sm leading-6">Sent automatically to everyone registered for a program: reminders before it starts, follow-ups after it ends. Each person gets each email once. Add as many as you like, change the timing, or pause one.</p>
           </div>
           <Btn variant="ghost" busy={runNow.isPending} onClick={() => runNow.mutate()}>Run now</Btn>
         </div>
-        <div className={`mt-4 rounded-xl border px-4 py-3 text-xs leading-5 ${q.data?.cronConfigured ? "border-emerald-400/25 bg-emerald-400/5 text-emerald-200" : "border-yellow-300/25 bg-yellow-300/5 text-yellow-100"}`}>
+        <div className={`mt-4 rounded-xl border px-4 py-3 text-xs leading-5 ${q.data?.cronConfigured ? "ii-status-success" : "border-[#051E6A]/25 bg-white/80 text-[#020C32] dark:border-[#CEDAFF]/30 dark:bg-[#CEDAFF]/10 dark:text-[#F2F5FF]"}`}>
           {q.data?.cronConfigured
             ? <>Scheduler secret is set. Something must call <code>/api/cron/reminders</code> every 5–15 minutes (a free ping service works — see SCHEDULING.md).</>
             : <>Nothing sends automatically until a scheduler secret is set: add a <code>CRON_SECRET</code> environment variable, then point a scheduler at <code>/api/cron/reminders</code> (see SCHEDULING.md). “Run now” works without it.</>}
@@ -65,11 +67,11 @@ export default function RemindersAdmin() {
           <div key={r.id} className="glass flex flex-col gap-4 rounded-2xl p-5 lg:flex-row lg:items-center">
             <div className="min-w-0 flex-1">
               <div className="flex flex-wrap items-center gap-2 text-[11px] font-semibold uppercase tracking-wide">
-                <span className={`rounded-full px-2.5 py-1 ${r.kind === "REMINDER" ? "bg-sky-400/15 text-sky-200" : "bg-violet-400/15 text-violet-200"}`}>{r.kind === "REMINDER" ? "Reminder" : "Follow-up"}</span>
-                <span className={`rounded-full px-2.5 py-1 ${r.enabled ? "bg-emerald-400/15 text-emerald-200" : "bg-white/10 text-slate-400"}`}>{r.enabled ? "Active" : "Paused"}</span>
+                <span className={`rounded-full border px-2.5 py-1 ${r.kind === "REMINDER" ? "ii-status-info" : "ii-status-violet"}`}>{r.kind === "REMINDER" ? "Reminder" : "Follow-up"}</span>
+                <span className={`rounded-full border px-2.5 py-1 ${r.enabled ? "ii-status-success" : "ii-status-neutral"}`}>{r.enabled ? "Active" : "Paused"}</span>
               </div>
-              <div className="mt-2 font-semibold text-white">{r.label}</div>
-              <div className="text-xs text-slate-500">{r.description} · “{r.subject}” · {r.sent} sent{r.failed ? ` · ${r.failed} failed` : ""}</div>
+              <div className="ii-text mt-2 font-semibold">{r.label}</div>
+              <div className="ii-text-subtle text-xs">{r.description} · “{r.subject}” · {r.sent} sent{r.failed ? ` · ${r.failed} failed` : ""}</div>
             </div>
             <div className="flex flex-wrap gap-2">
               <Btn variant="ghost" onClick={() => setEditing({ rule: r, key: Date.now() })}>Edit email</Btn>
@@ -79,15 +81,15 @@ export default function RemindersAdmin() {
             </div>
           </div>
         ))}
-        {!rules.length && <div className="rounded-2xl border border-white/10 p-12 text-center text-sm text-slate-500">No scheduled emails yet.</div>}
+        {!rules.length && <div className="ii-border ii-text-subtle rounded-2xl border p-12 text-center text-sm">No scheduled emails yet.</div>}
       </div>
 
       <div className="glass rounded-2xl p-5 sm:p-6">
-        <h3 className="text-sm font-semibold text-slate-200">Add another</h3>
+        <h3 className="ii-text text-sm font-semibold">Add another</h3>
         <div className="mt-4 grid gap-3 sm:grid-cols-[1.4fr_.8fr_1fr_auto] sm:items-end">
-          <label className="block text-sm text-slate-300">Type<select value={form.kind} onChange={e => setForm(f => ({ ...f, kind: e.target.value as any }))} className={inputCls}><option value="REMINDER">Reminder (before the program starts)</option><option value="FOLLOW_UP">Follow-up (after the program ends)</option></select></label>
-          <label className="block text-sm text-slate-300">How long<input type="number" min={1} value={form.amount} onChange={e => setForm(f => ({ ...f, amount: e.target.value }))} className={inputCls} /></label>
-          <label className="block text-sm text-slate-300">Unit<select value={form.unit} onChange={e => setForm(f => ({ ...f, unit: Number(e.target.value) }))} className={inputCls}>{UNITS.map(([l, m]) => <option key={l} value={m}>{l}</option>)}</select></label>
+          <label className="ii-text-muted block text-sm font-medium">Type<select value={form.kind} onChange={e => setForm(f => ({ ...f, kind: e.target.value as any }))} className={inputCls}><option value="REMINDER">Reminder (before the program starts)</option><option value="FOLLOW_UP">Follow-up (after the program ends)</option></select></label>
+          <label className="ii-text-muted block text-sm font-medium">How long<input type="number" min={1} value={form.amount} onChange={e => setForm(f => ({ ...f, amount: e.target.value }))} className={inputCls} /></label>
+          <label className="ii-text-muted block text-sm font-medium">Unit<select value={form.unit} onChange={e => setForm(f => ({ ...f, unit: Number(e.target.value) }))} className={inputCls}>{UNITS.map(([l, m]) => <option key={l} value={m}>{l}</option>)}</select></label>
           <Btn busy={save.isPending} onClick={add}><Plus className="h-4 w-4" /> Add</Btn>
         </div>
       </div>
