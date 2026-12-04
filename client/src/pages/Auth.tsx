@@ -1,16 +1,39 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { useLocation, useRoute } from "@/lib/router";
+import Link from "next/link";
+import { useRouter, useSearchParams } from "next/navigation";
+import { useState } from "react";
 import { BrandLogo } from "@/components/BrandLogo";
 import { ThemeToggle } from "@/components/ThemeToggle";
 import { Input } from "@/components/ui/input";
+import { safeAdminReturnTo } from "@shared/const";
 
-export default function Auth() {
-  const [, setLocation] = useLocation();
-  const [, params] = useRoute("/auth/signup/:token");
-  const isSignup = Boolean(params?.token);
-  const [bootstrapAvailable, setBootstrapAvailable] = useState(false);
+export type InviteValidationState =
+  | { valid: true }
+  | { valid: false; reason: "invalid" | "used" | "revoked" | "expired" };
+
+const INVALID_INVITE_MESSAGE: Record<Exclude<InviteValidationState, { valid: true }>["reason"], string> = {
+  invalid: "This invitation link is invalid.",
+  used: "This invitation link has already been used.",
+  revoked: "This invitation link has been revoked.",
+  expired: "This invitation link has expired.",
+};
+
+export default function AuthForm({
+  bootstrapAvailable,
+  inviteToken,
+  inviteValidation,
+}: {
+  bootstrapAvailable: boolean;
+  inviteToken?: string;
+  inviteValidation?: InviteValidationState;
+}) {
+  const router = useRouter();
+  const searchParams = useSearchParams();
+  const isSignup = Boolean(inviteToken);
+  const isBootstrap = !isSignup && bootstrapAvailable;
+  const inviteInvalid = isSignup && inviteValidation && !inviteValidation.valid;
+
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -18,28 +41,31 @@ export default function Auth() {
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
 
-  useEffect(() => {
-    if (!isSignup) {
-      fetch("/api/auth/local/bootstrap-status")
-        .then(r => r.json())
-        .then(result => setBootstrapAvailable(Boolean(result.available)))
-        .catch(() => undefined);
-    }
-  }, [isSignup]);
-
-  const isBootstrap = !isSignup && bootstrapAvailable;
-
   async function submit(event: React.FormEvent) {
     event.preventDefault();
     setBusy(true);
     setError("");
     try {
-      const path = isSignup ? "/api/auth/local/signup" : isBootstrap ? "/api/auth/local/bootstrap" : "/api/auth/local/signin";
-      const body = isSignup ? { name, email, password, inviteToken: params?.token } : isBootstrap ? { name, email, password, setupToken: setupToken || undefined } : { email, password };
-      const response = await fetch(path, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+      const path = isSignup
+        ? "/api/auth/local/signup"
+        : isBootstrap
+          ? "/api/auth/local/bootstrap"
+          : "/api/auth/local/signin";
+      const body = isSignup
+        ? { name, email, password, inviteToken }
+        : isBootstrap
+          ? { name, email, password, setupToken: setupToken || undefined }
+          : { email, password };
+      const response = await fetch(path, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(body),
+      });
       const result = await response.json();
       if (!response.ok) throw new Error(result.error || "Authentication failed");
-      window.location.href = "/admin";
+      const target = safeAdminReturnTo(searchParams.get("returnTo") || result.returnTo || "/admin");
+      router.push(target);
+      router.refresh();
     } catch (e) {
       setError(e instanceof Error ? e.message : "Authentication failed");
       setBusy(false);
@@ -47,7 +73,11 @@ export default function Auth() {
   }
 
   const title = isSignup ? "Create your account" : isBootstrap ? "Create the first administrator" : "Sign in";
-  const description = isSignup ? "This invitation creates a password-protected account." : isBootstrap ? "No administrator exists yet. Create the first administrator account now." : "Use your email address and password to continue.";
+  const description = isSignup
+    ? "This invitation creates a password-protected account."
+    : isBootstrap
+      ? "No administrator exists yet. Create the first administrator account now."
+      : "Use your email address and password to continue.";
 
   return (
     <main className="ii-page-shell grid-lines min-h-screen px-5 py-12">
@@ -64,37 +94,48 @@ export default function Auth() {
         <p className="ii-text-accent text-xs font-semibold uppercase tracking-[.2em]">THE NEXT MIND · Admin</p>
         <h1 className="ii-heading font-display mt-3 text-3xl font-semibold">{title}</h1>
         <p className="ii-text-muted mt-2 text-sm leading-6">{description}</p>
-        <form onSubmit={submit} className="mt-8 grid gap-4">
-          {(isSignup || isBootstrap) && (
-            <label className="ii-text-muted text-sm font-medium">
-              Full name
-              <Input value={name} onChange={e => setName(e.target.value)} required className="ii-input mt-2" />
-            </label>
-          )}
-          <label className="ii-text-muted text-sm font-medium">
-            Email
-            <Input type="email" value={email} onChange={e => setEmail(e.target.value)} required className="ii-input mt-2" />
-          </label>
-          <label className="ii-text-muted text-sm font-medium">
-            Password
-            <Input type="password" value={password} onChange={e => setPassword(e.target.value)} minLength={8} required className="ii-input mt-2" />
-          </label>
-          {isBootstrap && (
-            <label className="ii-text-muted text-sm font-medium">
-              Bootstrap setup token <span className="ii-text-subtle font-normal">(only if configured)</span>
-              <Input value={setupToken} onChange={e => setSetupToken(e.target.value)} className="ii-input mt-2" />
-            </label>
-          )}
-          {error && <p className="ii-status-danger rounded-lg border p-3 text-sm">{error}</p>}
-          <button type="submit" disabled={busy} className="ii-btn-primary mt-2 rounded-xl px-4 py-3 text-sm font-semibold disabled:opacity-60">
-            {busy ? "Please wait…" : isSignup ? "Create account" : isBootstrap ? "Create first administrator" : "Sign in"}
-          </button>
-          {!isSignup && (
-            <button type="button" onClick={() => setLocation("/")} className="ii-text-subtle text-sm transition hover:text-[var(--ii-ink)]">
+        {inviteInvalid ? (
+          <div className="mt-8 space-y-4">
+            <p className="ii-status-danger rounded-lg border p-3 text-sm">
+              {INVALID_INVITE_MESSAGE[inviteValidation.reason]}
+            </p>
+            <Link href="/" className="ii-text-subtle block text-center text-sm transition hover:text-[var(--ii-ink)]">
               Back to home
+            </Link>
+          </div>
+        ) : (
+          <form onSubmit={submit} className="mt-8 grid gap-4">
+            {(isSignup || isBootstrap) && (
+              <label className="ii-text-muted text-sm font-medium">
+                Full name
+                <Input value={name} onChange={e => setName(e.target.value)} required className="ii-input mt-2" />
+              </label>
+            )}
+            <label className="ii-text-muted text-sm font-medium">
+              Email
+              <Input type="email" value={email} onChange={e => setEmail(e.target.value)} required className="ii-input mt-2" />
+            </label>
+            <label className="ii-text-muted text-sm font-medium">
+              Password
+              <Input type="password" value={password} onChange={e => setPassword(e.target.value)} minLength={8} required className="ii-input mt-2" />
+            </label>
+            {isBootstrap && (
+              <label className="ii-text-muted text-sm font-medium">
+                Bootstrap setup token <span className="ii-text-subtle font-normal">(only if configured)</span>
+                <Input value={setupToken} onChange={e => setSetupToken(e.target.value)} className="ii-input mt-2" />
+              </label>
+            )}
+            {error && <p className="ii-status-danger rounded-lg border p-3 text-sm">{error}</p>}
+            <button type="submit" disabled={busy} className="ii-btn-primary mt-2 rounded-xl px-4 py-3 text-sm font-semibold disabled:opacity-60">
+              {busy ? "Please wait…" : isSignup ? "Create account" : isBootstrap ? "Create first administrator" : "Sign in"}
             </button>
-          )}
-        </form>
+            {!isSignup && (
+              <Link href="/" className="ii-text-subtle text-center text-sm transition hover:text-[var(--ii-ink)]">
+                Back to home
+              </Link>
+            )}
+          </form>
+        )}
       </div>
     </main>
   );

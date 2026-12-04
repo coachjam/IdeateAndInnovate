@@ -7,7 +7,7 @@ export type PickedProgram = { id: number; slug: string; title: string };
 const KEY = "nm-selected-programs";
 export const MAX_SELECTED = 10;
 
-type Ctx = { picked: PickedProgram[]; isPicked: (id: number) => boolean; toggle: (p: PickedProgram) => void; remove: (id: number) => void; clear: () => void };
+type Ctx = { picked: PickedProgram[]; isPicked: (id: number) => boolean; toggle: (p: PickedProgram) => void; ensurePicked: (p: PickedProgram) => void; remove: (id: number) => void; clear: () => void };
 const SelectionContext = createContext<Ctx | null>(null);
 
 const valid = (p: any): p is PickedProgram => p && Number.isInteger(p.id) && typeof p.slug === "string" && typeof p.title === "string";
@@ -37,9 +37,15 @@ export function ProgramSelectionProvider({ children }: { children: React.ReactNo
       return [...cur, { id: p.id, slug: p.slug, title: p.title }];
     });
   }, []);
+  const ensurePicked = useCallback((p: PickedProgram) => {
+    setPicked(cur => {
+      if (cur.some(x => x.id === p.id) || cur.length >= MAX_SELECTED) return cur;
+      return [...cur, { id: p.id, slug: p.slug, title: p.title }];
+    });
+  }, []);
   const remove = useCallback((id: number) => setPicked(cur => cur.filter(x => x.id !== id)), []);
   const clear = useCallback(() => setPicked([]), []);
-  const value = useMemo<Ctx>(() => ({ picked, isPicked: id => picked.some(x => x.id === id), toggle, remove, clear }), [picked, toggle, remove, clear]);
+  const value = useMemo<Ctx>(() => ({ picked, isPicked: id => picked.some(x => x.id === id), toggle, ensurePicked, remove, clear }), [picked, toggle, ensurePicked, remove, clear]);
   return <SelectionContext.Provider value={value}>{children}</SelectionContext.Provider>;
 }
 

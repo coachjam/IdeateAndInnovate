@@ -86,8 +86,11 @@ export function MailComposer({ mailSender, draftService: draftServiceProp, attac
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [draftService]);
 
+  const statusRef = useRef({ saveStatus, sendState });
+  statusRef.current = { saveStatus, sendState };
+
   useEffect(() => {
-    if (!hasLoaded.current || saveStatus === 'loading' || sendState === 'success') return;
+    if (!hasLoaded.current || statusRef.current.saveStatus === 'loading' || statusRef.current.sendState === 'success') return;
     setSaveStatus('unsaved');
     const timer = window.setTimeout(() => {
       setSaveStatus('saving');

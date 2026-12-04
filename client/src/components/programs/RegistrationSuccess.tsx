@@ -1,8 +1,8 @@
 "use client";
 
 import { Check, ExternalLink, Share2 } from "lucide-react";
+import Link from "next/link";
 import { useState } from "react";
-import { Link } from "@/lib/router";
 import { shareSite } from "@/lib/share";
 
 export type RegistrationResult = {

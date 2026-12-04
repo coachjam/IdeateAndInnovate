@@ -1,7 +1,7 @@
 "use client";
 
 import { X } from "lucide-react";
-import { Link } from "@/lib/router";
+import Link from "next/link";
 import { useProgramSelection } from "@/contexts/ProgramSelection";
 
 /** Appears the moment at least one program is selected. */

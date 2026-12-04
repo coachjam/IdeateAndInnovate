@@ -1,6 +1,5 @@
 "use client";
 
-import { startLogin } from "@/const";
 import { trpc } from "@/lib/trpc";
 import {
   BarChart3,
@@ -30,9 +29,11 @@ import {
   Users,
   X,
 } from "lucide-react";
+import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
-import { Link, useLocation, useRoute } from "@/lib/router";
+import { toast } from "sonner";
 import { BrandLogo } from "@/components/BrandLogo";
+import { AdminAccessGate } from "@/components/admin/AdminAccessGate";
 import { ThemeToggle } from "@/components/ThemeToggle";
 import InboxAdmin from "./admin/InboxAdmin";
 import RemindersAdmin from "./admin/RemindersAdmin";
@@ -45,12 +46,9 @@ import { MailComposer } from "../components/mail-composer/MailComposer";
 import { renderTemplatePreview } from "../components/mail-composer/email";
 import { ComposerPopup, EMAIL_BRANDING, useAdminMailServices } from "../components/mail-composer/useAdminMail";
 
-export default function Admin() {
-  const { user, loading, logout } = useAdminAuth();
+export default function Admin({ initialUser }: { initialUser?: any }) {
+  const { user, loading, logout } = useAdminAuth(initialUser);
   const [tab, setTab] = useState("dashboard");
-  const [, inviteParams] = useRoute("/admin/invite/:token");
-  const [location, setLocation] = useLocation();
-  const consumeInvite = trpc.admin.consumeInvite.useMutation({ onSuccess: () => setLocation("/admin") });
 
   if (loading) {
     return (
@@ -61,53 +59,24 @@ export default function Admin() {
   }
 
   if (!user || user.role !== "admin") {
-    return (
-      <div className="ii-page-shell grid-lines relative grid min-h-screen place-items-center px-5 py-12">
-        <div className="absolute right-5 top-5">
-          <ThemeToggle />
-        </div>
-        <div className="glass w-full max-w-md rounded-3xl p-8 text-center">
-          <div className="ii-border mx-auto h-16 w-16 overflow-hidden rounded-2xl border">
-            <BrandLogo className="h-full w-full" alt="THE NEXT MIND" />
-          </div>
-          <h1 className="ii-heading font-display mt-6 text-2xl font-semibold">
-            {inviteParams?.token ? "Admin invitation" : "Admin access"}
-          </h1>
-          <p className="ii-text-muted mt-3 text-sm leading-6">
-            {inviteParams?.token
-              ? "Sign in first, then activate this secure one-time invitation to join the admin panel."
-              : "Sign in to manage THE NEXT MIND registrations."}
-          </p>
-          {!user ? (
-            <div className="mt-7 grid gap-3">
-              <button onClick={() => startLogin(location)} className="ii-btn-primary w-full rounded-xl px-4 py-3.5 font-semibold">
-                Create or sign-in
-              </button>
-            </div>
-          ) : (
-            <button
-              onClick={() => consumeInvite.mutate({ token: inviteParams!.token })}
-              disabled={consumeInvite.isPending}
-              className="ii-btn-primary mt-7 w-full rounded-xl px-4 py-3.5 font-semibold disabled:opacity-50"
-            >
-              {consumeInvite.isPending ? "Activating…" : "Activate admin access"}
-            </button>
-          )}
-          <Link href="/" className="ii-text-subtle mt-4 block text-sm transition hover:text-[var(--ii-ink)]">
-            Return to registration
-          </Link>
-        </div>
-      </div>
-    );
+    return <AdminAccessGate signedInNonAdmin={Boolean(user)} />;
   }
 
   return <AdminShell tab={tab} setTab={setTab} user={user} logout={logout} />;
 }
 
-function useAdminAuth() {
-  const { data: user, isLoading } = trpc.auth.me.useQuery();
-  const logoutMutation = trpc.auth.logout.useMutation({ onSuccess: () => window.location.reload() });
-  return { user, loading: isLoading, logout: () => logoutMutation.mutate() };
+function useAdminAuth(initialUser?: any) {
+  const router = useRouter();
+  const { data: user, isLoading } = trpc.auth.me.useQuery(undefined, {
+    initialData: initialUser,
+  });
+  const logoutMutation = trpc.auth.logout.useMutation({
+    onSuccess: () => {
+      router.push("/auth");
+      router.refresh();
+    },
+  });
+  return { user, loading: !initialUser && isLoading, logout: () => logoutMutation.mutate() };
 }
 
 async function showRegistrationNotification(notification: any) {
@@ -136,6 +105,8 @@ function AdminShell({ tab, setTab, user, logout }: { tab: string; setTab: (x: st
   const [collapsed, setCollapsed] = useState(() => typeof window !== "undefined" && localStorage.getItem("admin-sidebar-collapsed") === "true");
   const notifications = trpc.admin.notifications.useQuery(undefined, { refetchInterval: 15000 });
   const updateNotificationStatus = trpc.admin.updateStatus.useMutation({ onSuccess: () => notifications.refetch() });
+  const mutateNotificationStatusRef = useRef(updateNotificationStatus.mutate);
+  mutateNotificationStatusRef.current = updateNotificationStatus.mutate;
   const seenNotifications = useRef<Set<number> | null>(null);
 
   useEffect(() => {
@@ -157,21 +128,21 @@ function AdminShell({ tab, setTab, user, logout }: { tab: string; setTab: (x: st
     const handleMessage = (event: MessageEvent) => {
       const data = event.data;
       if (data?.type !== "REGISTRATION_NOTIFICATION_ACTION" || !data.registrationId || !(["accept", "reject"] as string[]).includes(data.action)) return;
-      updateNotificationStatus.mutate({ id: Number(data.registrationId), status: data.action === "accept" ? "ACCEPTED" : "REJECTED" });
+      mutateNotificationStatusRef.current({ id: Number(data.registrationId), status: data.action === "accept" ? "ACCEPTED" : "REJECTED" });
     };
     navigator.serviceWorker?.addEventListener("message", handleMessage);
     return () => navigator.serviceWorker?.removeEventListener("message", handleMessage);
-  }, [updateNotificationStatus]);
+  }, []);
 
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
     const action = params.get("notificationAction");
     const id = params.get("registrationId");
     if (id && (["accept", "reject"] as string[]).includes(action || "")) {
-      updateNotificationStatus.mutate({ id: Number(id), status: action === "accept" ? "ACCEPTED" : "REJECTED" });
+      mutateNotificationStatusRef.current({ id: Number(id), status: action === "accept" ? "ACCEPTED" : "REJECTED" });
       window.history.replaceState({}, "", window.location.pathname);
     }
-  }, [updateNotificationStatus]);
+  }, []);
 
   const items = [
     { id: "dashboard", label: "Dashboard", icon: LayoutDashboard },
@@ -358,9 +329,10 @@ function Requests() {
   const programList = trpc.admin.programs.useQuery();
   const utils = trpc.useUtils();
   const [exporting, setExporting] = useState(false);
+  const [confirmDelete, setConfirmDelete] = useState<{ id: number; label: string } | null>(null);
   const q = trpc.admin.registrations.useQuery({ status: status || undefined, search: search || undefined, programId: programId ? Number(programId) : undefined });
   const update = trpc.admin.updateStatus.useMutation({ onSuccess: () => q.refetch() });
-  const remove = trpc.admin.deleteRegistration.useMutation({ onSuccess: () => q.refetch() });
+  const remove = trpc.admin.deleteRegistration.useMutation({ onSuccess: () => { setConfirmDelete(null); q.refetch(); } });
 
   return (
     <div>
@@ -391,7 +363,7 @@ function Requests() {
               const rows = await utils.admin.exportRegistrations.fetch({ status: status || undefined, search: search || undefined, programId: programId ? Number(programId) : undefined });
               downloadCsv(`registrations-${new Date().toISOString().slice(0, 10)}.csv`, registrationsCsv(rows));
             } catch {
-              alert("Export failed. Please try again.");
+              toast.error("Export failed. Please try again.");
             } finally {
               setExporting(false);
             }
@@ -454,9 +426,7 @@ function Requests() {
                   )}
                   <button
                     disabled={update.isPending || remove.isPending}
-                    onClick={() => {
-                      if (window.confirm(`Permanently delete ${r.firstName} ${r.lastName}'s registration? This cannot be undone.`)) remove.mutate({ id: r.id });
-                    }}
+                    onClick={() => setConfirmDelete({ id: r.id, label: `${r.firstName} ${r.lastName}'s registration` })}
                     className="ii-btn-secondary inline-flex items-center gap-1.5 rounded-lg px-2.5 py-2 text-xs font-medium disabled:opacity-50"
                     title="Delete permanently"
                     aria-label={`Delete ${r.firstName} ${r.lastName}'s registration`}
@@ -469,6 +439,15 @@ function Requests() {
           </div>
         )}
       </div>
+      <ConfirmActionDialog
+        open={Boolean(confirmDelete)}
+        title="Delete registration?"
+        message={confirmDelete ? `Permanently delete ${confirmDelete.label}? This cannot be undone.` : ""}
+        confirmLabel="Delete"
+        busy={remove.isPending}
+        onCancel={() => setConfirmDelete(null)}
+        onConfirm={() => confirmDelete && remove.mutate({ id: confirmDelete.id })}
+      />
     </div>
   );
 }
@@ -790,7 +769,8 @@ function Panel({ title, icon, children }: { title: string; icon: React.ReactNode
 
 function Admins() {
   const q = trpc.admin.admins.useQuery();
-  const dismiss = trpc.admin.dismissAdmin.useMutation({ onSuccess: () => q.refetch() });
+  const [confirmDismiss, setConfirmDismiss] = useState<{ id: number; label: string } | null>(null);
+  const dismiss = trpc.admin.dismissAdmin.useMutation({ onSuccess: () => { setConfirmDismiss(null); q.refetch(); } });
   return (
     <div>
       <PageTitle icon={ShieldCheck} eyebrow="Access control" title="Manage administrators" description="Review active administrators and dismiss access when someone should no longer manage the programme." />
@@ -813,7 +793,7 @@ function Admins() {
                 <div className="ii-text-muted text-sm">{admin.loginMethod || "Account"}</div>
                 <div className="ii-text-muted text-sm">{new Date(admin.lastSignedIn).toLocaleString()}</div>
                 <button
-                  onClick={() => { if (window.confirm(`Dismiss ${admin.name || admin.email || "this administrator"}?`)) dismiss.mutate({ id: admin.id }); }}
+                  onClick={() => setConfirmDismiss({ id: admin.id, label: admin.name || admin.email || "this administrator" })}
                   disabled={dismiss.isPending}
                   className="ii-status-danger rounded-lg border px-3 py-2 text-xs font-medium hover:opacity-90 disabled:opacity-50"
                 >
@@ -824,6 +804,15 @@ function Admins() {
           </div>
         )}
       </div>
+      <ConfirmActionDialog
+        open={Boolean(confirmDismiss)}
+        title="Dismiss administrator?"
+        message={confirmDismiss ? `Remove admin privileges from ${confirmDismiss.label}?` : ""}
+        confirmLabel="Dismiss"
+        busy={dismiss.isPending}
+        onCancel={() => setConfirmDismiss(null)}
+        onConfirm={() => confirmDismiss && dismiss.mutate({ id: confirmDismiss.id })}
+      />
     </div>
   );
 }
@@ -831,10 +820,11 @@ function Admins() {
 function Invites() {
   const [url, setUrl] = useState("");
   const [hours, setHours] = useState("24");
+  const [confirmDeleteId, setConfirmDeleteId] = useState<number | null>(null);
   const q = trpc.admin.invites.useQuery();
   const create = trpc.admin.createInvite.useMutation({ onSuccess: r => { setUrl(r.url); q.refetch(); } });
   const revoke = trpc.admin.revokeInvite.useMutation({ onSuccess: () => q.refetch() });
-  const remove = trpc.admin.deleteInvite.useMutation({ onSuccess: () => q.refetch() });
+  const remove = trpc.admin.deleteInvite.useMutation({ onSuccess: () => { setConfirmDeleteId(null); q.refetch(); } });
 
   return (
     <div>
@@ -879,11 +869,56 @@ function Invites() {
                 <span className={status === "Active" ? "font-medium text-emerald-700 dark:text-emerald-200" : "ii-text-subtle"}>{status}</span>
                 <div className="flex gap-2">
                   {status === "Active" && <button onClick={() => revoke.mutate({ id: invite.id })} className="ii-btn-secondary rounded-lg px-3 py-2 text-xs font-medium">Revoke</button>}
-                  <button onClick={() => { if (window.confirm("Delete this invite permanently?")) remove.mutate({ id: invite.id }); }} className="ii-status-danger rounded-lg border px-3 py-2 text-xs font-medium">Delete</button>
+                  <button onClick={() => setConfirmDeleteId(invite.id)} className="ii-status-danger rounded-lg border px-3 py-2 text-xs font-medium">Delete</button>
                 </div>
               </div>
             );
           })}
+        </div>
+      </div>
+      <ConfirmActionDialog
+        open={confirmDeleteId !== null}
+        title="Delete invite?"
+        message="Delete this invite permanently?"
+        confirmLabel="Delete"
+        busy={remove.isPending}
+        onCancel={() => setConfirmDeleteId(null)}
+        onConfirm={() => confirmDeleteId !== null && remove.mutate({ id: confirmDeleteId })}
+      />
+    </div>
+  );
+}
+
+function ConfirmActionDialog({
+  open,
+  title,
+  message,
+  confirmLabel,
+  busy,
+  onCancel,
+  onConfirm,
+}: {
+  open: boolean;
+  title: string;
+  message: string;
+  confirmLabel: string;
+  busy?: boolean;
+  onCancel: () => void;
+  onConfirm: () => void;
+}) {
+  if (!open) return null;
+  return (
+    <div className="fixed inset-0 z-50 grid place-items-center bg-black/60 p-4 backdrop-blur-sm" role="dialog" aria-modal="true" aria-labelledby="confirm-action-title">
+      <div className="glass w-full max-w-sm rounded-2xl p-6">
+        <h3 id="confirm-action-title" className="ii-heading font-display text-lg font-semibold">{title}</h3>
+        <p className="ii-text-muted mt-2 text-sm leading-6">{message}</p>
+        <div className="mt-6 flex justify-end gap-2">
+          <button type="button" onClick={onCancel} disabled={busy} className="ii-btn-secondary rounded-xl px-4 py-2 text-sm font-medium">
+            Cancel
+          </button>
+          <button type="button" onClick={onConfirm} disabled={busy} className="ii-status-danger rounded-xl border px-4 py-2 text-sm font-semibold disabled:opacity-50">
+            {busy ? "Please wait…" : confirmLabel}
+          </button>
         </div>
       </div>
     </div>

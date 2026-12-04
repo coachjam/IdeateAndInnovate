@@ -1,5 +1,6 @@
 import { createNotification, findSentEmailByIdempotencyKey, getConfig, insertEmailLog, updateEmailLog } from "./db.js";
 import { sendEmail } from "./email.js";
+import { sanitizeEmailHtml } from "./htmlSanitize.js";
 
 export async function sendConfiguredEmail(input: {
   category: string;
@@ -35,13 +36,14 @@ export async function sendConfiguredEmail(input: {
     idempotencyKey,
   };
   const logId = await insertEmailLog(logValues);
+  const safeHtml = sanitizeEmailHtml(input.html);
   const result = await sendEmail({
     from,
     replyTo: config?.replyTo,
     to: [input.recipient],
     subject: input.subject,
     text: input.body,
-    html: input.html,
+    html: safeHtml,
     media: input.media,
   });
   if (result.ok) {

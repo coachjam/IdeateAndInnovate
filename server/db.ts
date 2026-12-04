@@ -36,9 +36,11 @@ import {
 } from "../drizzle/schema.js";
 import { ENV } from "./_core/env.js";
 import { DEFAULT_BODY, DEFAULT_HTML, DEFAULT_SUBJECT } from "./email.js";
+import { sanitizeEmailHtml } from "./htmlSanitize.js";
 
 let _db: ReturnType<typeof drizzle> | null = null;
-let _dbChecked = false;
+let _dbUrl: string | null = null;
+let _warnedMemoryDb = false;
 
 // `prepare: false` is required when connecting through Supabase's Supavisor
 // transaction-mode pooler (the 6543 connection string) — that pooler does
@@ -46,16 +48,33 @@ let _dbChecked = false;
 // connection string too, so it's left on unconditionally.
 export async function getDb() {
   const url = process.env.DATABASE_URL || process.env.POSTGRES_URL;
-  if (!_db && url && !_dbChecked) {
-    _dbChecked = true;
-    try {
-      _db = drizzle(postgres(url, { prepare: false, ssl: "require" }));
-    } catch (err) {
-      console.warn("[AI Studio] Database connection failed — using in-memory mock:", err);
-      _db = null;
-    }
+  if (url) {
+    if (_db && _dbUrl === url) return _db;
+    const client = postgres(url, { prepare: false, ssl: "require" });
+    _db = drizzle(client);
+    _dbUrl = url;
+    return _db;
   }
-  return _db;
+
+  if (process.env.NODE_ENV === "production") {
+    throw new Error(
+      "[db] DATABASE_URL or POSTGRES_URL must be configured in production.",
+    );
+  }
+
+  if (process.env.ALLOW_MEMORY_DB === "true") {
+    if (!_warnedMemoryDb) {
+      _warnedMemoryDb = true;
+      console.warn(
+        "[db] WARNING: ALLOW_MEMORY_DB=true — using ephemeral in-memory mock store; data will NOT persist across restarts.",
+      );
+    }
+    return null;
+  }
+
+  throw new Error(
+    "[db] No database configured. Set DATABASE_URL (or POSTGRES_URL), or set ALLOW_MEMORY_DB=true for ephemeral local development.",
+  );
 }
 
 // --- In-memory mock fallback when DATABASE_URL / POSTGRES_URL is not configured ---
@@ -209,7 +228,11 @@ function createMockStore() {
   };
 }
 
-const mock = createMockStore();
+const globalForMock = globalThis as typeof globalThis & {
+  __tnmMockStore?: ReturnType<typeof createMockStore>;
+};
+
+const mock = (globalForMock.__tnmMockStore ??= createMockStore());
 
 function matchesSearch(fields: Array<string | null | undefined>, search?: string) {
   if (!search) return true;
@@ -268,16 +291,26 @@ export async function getUserByOpenId(openId: string) {
 }
 
 export async function getUserByEmail(email: string) {
+  const normalized = email.trim().toLowerCase();
   const db = await getDb();
-  if (!db) return mock.users.find(u => u.email?.toLowerCase() === email.toLowerCase());
-  const rows = await db.select().from(users).where(eq(users.email, email)).limit(1);
+  if (!db) return mock.users.find(u => u.email?.toLowerCase() === normalized);
+  const rows = await db
+    .select()
+    .from(users)
+    .where(sql`lower(${users.email}) = ${normalized}`)
+    .limit(1);
   return rows[0];
 }
 
 export async function isEmailTakenByOther(email: string, excludeUserId: number) {
+  const normalized = email.trim().toLowerCase();
   const db = await getDb();
-  if (!db) return mock.users.some(u => u.email?.toLowerCase() === email.toLowerCase() && u.id !== excludeUserId);
-  const rows = await db.select({ id: users.id }).from(users).where(and(eq(users.email, email.toLowerCase()), ne(users.id, excludeUserId))).limit(1);
+  if (!db) return mock.users.some(u => u.email?.toLowerCase() === normalized && u.id !== excludeUserId);
+  const rows = await db
+    .select({ id: users.id })
+    .from(users)
+    .where(and(sql`lower(${users.email}) = ${normalized}`, ne(users.id, excludeUserId)))
+    .limit(1);
   return Boolean(rows[0]);
 }
 
@@ -423,6 +456,7 @@ export async function deleteRegistration(id: number) {
     mock.emailLogs = mock.emailLogs.filter(e => e.registrationId !== id);
     mock.notifications = mock.notifications.filter(n => n.registrationId !== id);
     mock.auditLogs = mock.auditLogs.filter(a => a.registrationId !== id);
+    mock.scheduledEmailDeliveries = mock.scheduledEmailDeliveries.filter(d => d.registrationId !== id);
     mock.registrations.splice(idx, 1);
     return true;
   }
@@ -678,29 +712,33 @@ export async function createEmailMedia(values: typeof emailMedia.$inferInsert) {
 }
 
 export async function saveEmailTemplate(values: { category: "ACCEPTANCE" | "GENERAL"; subject: string; body: string; htmlBody?: string; groupLink?: string; channelLink?: string; updatedBy: number }) {
+  const safeValues = {
+    ...values,
+    htmlBody: values.htmlBody !== undefined ? sanitizeEmailHtml(values.htmlBody) : undefined,
+  };
   const db = await getDb();
   if (!db) {
-    const existing = mock.emailTemplates.find(t => t.category === values.category);
+    const existing = mock.emailTemplates.find(t => t.category === safeValues.category);
     if (existing) {
-      Object.assign(existing, values, { updatedAt: new Date() });
+      Object.assign(existing, safeValues, { updatedAt: new Date() });
     } else {
       mock.emailTemplates.push({
         id: mock.genId(),
-        category: values.category,
-        subject: values.subject,
-        body: values.body,
-        htmlBody: values.htmlBody ?? null,
-        groupLink: values.groupLink ?? null,
-        channelLink: values.channelLink ?? null,
-        updatedBy: values.updatedBy,
+        category: safeValues.category,
+        subject: safeValues.subject,
+        body: safeValues.body,
+        htmlBody: safeValues.htmlBody ?? null,
+        groupLink: safeValues.groupLink ?? null,
+        channelLink: safeValues.channelLink ?? null,
+        updatedBy: safeValues.updatedBy,
         updatedAt: new Date(),
       });
     }
     return;
   }
-  const existing = await db.select().from(emailTemplates).where(eq(emailTemplates.category, values.category)).limit(1);
-  if (existing[0]) await db.update(emailTemplates).set({ ...values, updatedAt: new Date() }).where(eq(emailTemplates.id, existing[0].id));
-  else await db.insert(emailTemplates).values(values);
+  const existing = await db.select().from(emailTemplates).where(eq(emailTemplates.category, safeValues.category)).limit(1);
+  if (existing[0]) await db.update(emailTemplates).set({ ...safeValues, updatedAt: new Date() }).where(eq(emailTemplates.id, existing[0].id));
+  else await db.insert(emailTemplates).values(safeValues);
 }
 
 export async function saveEmailConfig(values: { senderName: string; senderEmail: string; replyTo?: string; enabled: boolean; updatedBy: number }) {
@@ -882,28 +920,137 @@ export async function deleteAdminInvite(id: number) {
   await db.delete(adminInvites).where(eq(adminInvites.id, id));
 }
 
+export type InviteValidationResult =
+  | { valid: true }
+  | { valid: false; reason: "invalid" | "used" | "revoked" | "expired" };
+
+function hashInviteToken(token: string) {
+  return crypto.createHash("sha256").update(token).digest("hex");
+}
+
+export async function validateAdminInviteToken(token: string): Promise<InviteValidationResult> {
+  if (!token || token.length < 32 || token.length > 128) {
+    return { valid: false, reason: "invalid" };
+  }
+  const db = await getDb();
+  const tokenHash = hashInviteToken(token);
+  const now = new Date();
+  const row = !db
+    ? mock.adminInvites.find(i => i.tokenHash === tokenHash)
+    : (await db.select().from(adminInvites).where(eq(adminInvites.tokenHash, tokenHash)).limit(1))[0];
+  if (!row) return { valid: false, reason: "invalid" };
+  if (row.usedAt) return { valid: false, reason: "used" };
+  if (row.revokedAt) return { valid: false, reason: "revoked" };
+  if (row.expiresAt <= now) return { valid: false, reason: "expired" };
+  return { valid: true };
+}
+
 export async function consumeAdminInvite(token: string, userId: number) {
   const db = await getDb();
-  const tokenHash = crypto.createHash("sha256").update(token).digest("hex");
+  const tokenHash = hashInviteToken(token);
+  const now = new Date();
   if (!db) {
-    const now = new Date();
+    const user = mock.users.find(u => u.id === userId);
+    if (!user) return false;
     const row = mock.adminInvites.find(i => i.tokenHash === tokenHash && !i.usedAt && !i.revokedAt && i.expiresAt > now);
     if (!row) return false;
     row.usedAt = now;
     row.usedBy = userId;
-    const user = mock.users.find(u => u.id === userId);
-    if (user) user.role = "admin";
+    user.role = "admin";
     return true;
   }
-  const rows = await db
-    .select()
-    .from(adminInvites)
-    .where(and(eq(adminInvites.tokenHash, tokenHash), isNull(adminInvites.usedAt), isNull(adminInvites.revokedAt), gt(adminInvites.expiresAt, new Date())))
-    .limit(1);
-  if (!rows[0]) return false;
-  await db.update(adminInvites).set({ usedAt: new Date(), usedBy: userId }).where(eq(adminInvites.id, rows[0].id));
-  await db.update(users).set({ role: "admin" }).where(eq(users.id, userId));
-  return true;
+  return db.transaction(async tx => {
+    const claimed = await tx
+      .update(adminInvites)
+      .set({ usedAt: now, usedBy: userId })
+      .where(and(eq(adminInvites.tokenHash, tokenHash), isNull(adminInvites.usedAt), isNull(adminInvites.revokedAt), gt(adminInvites.expiresAt, now)))
+      .returning({ id: adminInvites.id });
+    if (!claimed[0]) return false;
+    const promoted = await tx.update(users).set({ role: "admin" }).where(eq(users.id, userId)).returning({ id: users.id });
+    if (!promoted[0]) {
+      throw new Error("USER_NOT_FOUND");
+    }
+    return true;
+  });
+}
+
+export async function signupWithAdminInvite(values: {
+  openId: string;
+  name: string;
+  email: string;
+  passwordHash: string;
+  inviteToken: string;
+}): Promise<{ ok: true; user: User } | { ok: false; code: "EMAIL_EXISTS" | "INVALID_INVITE" }> {
+  const db = await getDb();
+  const email = values.email.trim().toLowerCase();
+  const tokenHash = hashInviteToken(values.inviteToken);
+  const now = new Date();
+
+  if (!db) {
+    if (mock.users.some(u => u.email?.toLowerCase() === email)) {
+      return { ok: false, code: "EMAIL_EXISTS" };
+    }
+    const invite = mock.adminInvites.find(i => i.tokenHash === tokenHash && !i.usedAt && !i.revokedAt && i.expiresAt > now);
+    if (!invite) {
+      return { ok: false, code: "INVALID_INVITE" };
+    }
+    const user: User = {
+      id: mock.genId(),
+      openId: values.openId,
+      name: values.name,
+      email,
+      passwordHash: values.passwordHash,
+      loginMethod: "local",
+      role: "admin",
+      createdAt: now,
+      updatedAt: now,
+      lastSignedIn: now,
+    };
+    invite.usedAt = now;
+    invite.usedBy = user.id;
+    mock.users.push(user);
+    return { ok: true, user };
+  }
+
+  return db.transaction(async tx => {
+    const existing = await tx
+      .select({ id: users.id })
+      .from(users)
+      .where(sql`lower(${users.email}) = ${email}`)
+      .limit(1);
+    if (existing[0]) {
+      return { ok: false, code: "EMAIL_EXISTS" } as const;
+    }
+
+    const inserted = await tx
+      .insert(users)
+      .values({
+        openId: values.openId,
+        name: values.name,
+        email,
+        passwordHash: values.passwordHash,
+        loginMethod: "local",
+        role: "admin",
+      })
+      .returning();
+    const createdUser = inserted[0];
+    if (!createdUser) {
+      throw new Error("Unable to create user");
+    }
+
+    const claimed = await tx
+      .update(adminInvites)
+      .set({ usedAt: now, usedBy: createdUser.id })
+      .where(and(eq(adminInvites.tokenHash, tokenHash), isNull(adminInvites.usedAt), isNull(adminInvites.revokedAt), gt(adminInvites.expiresAt, now)))
+      .returning({ id: adminInvites.id });
+
+    if (!claimed[0]) {
+      await tx.delete(users).where(eq(users.id, createdUser.id));
+      return { ok: false, code: "INVALID_INVITE" } as const;
+    }
+
+    return { ok: true, user: createdUser } as const;
+  });
 }
 
 // --- Programs / Webinars / Speakers (PRD Phase 1 + 2) ---
@@ -1429,7 +1576,11 @@ export async function listScheduledRules() {
 
 export async function saveScheduledRule(values: InsertScheduledEmailRule & { id?: number }) {
   const db = await getDb();
-  const { id, ...rest } = values;
+  const { id, ...rawRest } = values;
+  const rest = {
+    ...rawRest,
+    htmlBody: rawRest.htmlBody ? sanitizeEmailHtml(rawRest.htmlBody) : rawRest.htmlBody ?? null,
+  };
   if (!db) {
     if (id) {
       const row = mock.scheduledEmailRules.find(r => r.id === id);
@@ -1566,4 +1717,12 @@ export async function finishDelivery(id: number, result: { ok: boolean; error?: 
     .update(scheduledEmailDeliveries)
     .set(result.ok ? { status: "SENT", sentAt: new Date(), error: null, updatedAt: new Date() } : { status: "FAILED", error: result.error ?? "Unknown error", updatedAt: new Date() })
     .where(eq(scheduledEmailDeliveries.id, id));
+}
+
+export function resetMockStoreForTests() {
+  if (process.env.NODE_ENV !== "test") {
+    throw new Error("resetMockStoreForTests can only be called in test mode.");
+  }
+  const fresh = createMockStore();
+  Object.assign(mock, fresh);
 }

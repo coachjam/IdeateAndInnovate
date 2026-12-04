@@ -4,23 +4,78 @@ import { trpc } from "@/lib/trpc";
 import { Loader2 } from "lucide-react";
 import { useEffect, useState } from "react";
 
-export type RegistrationValues = { firstName: string; lastName: string; country: string; countryCode: string; whatsappNumber: string; classLevel: string; school: string; email: string };
+export type RegistrationValues = {
+  firstName: string;
+  lastName: string;
+  country: string;
+  countryCode: string;
+  whatsappNumber: string;
+  classLevel: string;
+  school: string;
+  email: string;
+};
+
+export type CountryOption = {
+  name: string;
+  isoCode: string;
+  code: string;
+  flag: string;
+};
+
 const input = "ii-input mt-2 w-full rounded-xl px-4 py-3.5 text-base";
 
 /** Personal-details step. Which programs are being registered for is decided before this form is shown. */
-export function RegistrationForm({ onSubmit, pending, error, submitLabel }: { onSubmit: (values: RegistrationValues) => void; pending: boolean; error: string; submitLabel: string }) {
-  const countries = trpc.public.countries.useQuery();
-  const [form, setForm] = useState<RegistrationValues>({ firstName: "", lastName: "", country: "Nigeria", countryCode: "+234", whatsappNumber: "", classLevel: "", school: "", email: "" });
-  const levels = trpc.public.levels.useQuery({ country: form.country });
+export function RegistrationForm({
+  onSubmit,
+  pending,
+  error,
+  submitLabel,
+  initialCountries,
+  initialDefaultLevels,
+}: {
+  onSubmit: (values: RegistrationValues) => void;
+  pending: boolean;
+  error: string;
+  submitLabel: string;
+  initialCountries?: CountryOption[];
+  initialDefaultLevels?: string[];
+}) {
+  const countries = trpc.public.countries.useQuery(undefined, {
+    initialData: initialCountries as any,
+  });
+  const [form, setForm] = useState<RegistrationValues>({
+    firstName: "",
+    lastName: "",
+    country: "Nigeria",
+    countryCode: "+234",
+    whatsappNumber: "",
+    classLevel: "",
+    school: "",
+    email: "",
+  });
+  const levels = trpc.public.levels.useQuery(
+    { country: form.country },
+    { initialData: form.country === "Nigeria" ? initialDefaultLevels : undefined },
+  );
   const [localError, setLocalError] = useState("");
-  const set = (key: keyof RegistrationValues, value: string) => setForm(v => ({ ...v, [key]: value }));
+  const set = (key: keyof RegistrationValues, value: string) =>
+    setForm(v => ({ ...v, [key]: value }));
 
-  useEffect(() => { if (form.classLevel && levels.data && !levels.data.includes(form.classLevel)) set("classLevel", ""); }, [levels.data]);
+  useEffect(() => {
+    if (form.classLevel && levels.data && !levels.data.includes(form.classLevel)) {
+      setForm(v => ({ ...v, classLevel: "" }));
+    }
+  }, [levels.data, form.classLevel]);
 
   const submit = (e: React.FormEvent) => {
-    e.preventDefault(); setLocalError("");
-    if (form.whatsappNumber.replace(/\D/g, "").length < 7) return setLocalError("Enter a valid WhatsApp number.");
-    if (!form.classLevel) return setLocalError("Choose the class or level that fits you.");
+    e.preventDefault();
+    setLocalError("");
+    if (form.whatsappNumber.replace(/\D/g, "").length < 7) {
+      return setLocalError("Enter a valid WhatsApp number.");
+    }
+    if (!form.classLevel) {
+      return setLocalError("Choose the class or level that fits you.");
+    }
     onSubmit(form);
   };
   const shown = localError || error;

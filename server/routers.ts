@@ -1,10 +1,12 @@
 import crypto from "node:crypto";
+import { stringifySetCookie } from "cookie";
 import { z } from "zod";
 import { getCountries, getCountryCallingCode } from "libphonenumber-js";
 import { COOKIE_NAME } from "../shared/const.js";
 import { getSessionCookieOptions } from "./_core/cookies.js";
 import { systemRouter } from "./_core/systemRouter.js";
 import { adminProcedure, protectedProcedure, publicProcedure, router } from "./_core/trpc.js";
+import { sanitizeEmailHtml } from "./htmlSanitize.js";
 import {
   consumeAdminInvite,
   createAdminInvite,
@@ -130,9 +132,20 @@ const emptyToUndef = (max: number) => z.string().trim().max(max).optional().tran
 export const appRouter = router({
   system: systemRouter,
   auth: router({
-    me: publicProcedure.query(({ ctx }) => ctx.user),
-    logout: publicProcedure.mutation(({ ctx }) => { const options = getSessionCookieOptions(ctx.req); ctx.res.clearCookie(COOKIE_NAME, { ...options, maxAge: -1 }); return { success: true } as const; }),
-    updateAccount: protectedProcedure.input(z.object({ name: z.string().trim().min(1).max(160), email: z.string().email().max(320) })).mutation(async ({ ctx, input }) => { if (await isEmailTakenByOther(input.email, ctx.user.id)) throw new Error("That email address is already in use"); return updateLocalAccount(ctx.user.id, { name: input.name, email: input.email.toLowerCase() }); }),
+    me: publicProcedure.query(({ ctx }) => {
+      if (!ctx.user) return null;
+      const { passwordHash: _passwordHash, ...safeUser } = ctx.user;
+      return safeUser;
+    }),
+    logout: publicProcedure.mutation(({ ctx }) => {
+      const options = getSessionCookieOptions(ctx.req);
+      ctx.resHeaders.append(
+        "Set-Cookie",
+        stringifySetCookie(COOKIE_NAME, "", { ...options, maxAge: -1 }),
+      );
+      return { success: true } as const;
+    }),
+    updateAccount: protectedProcedure.input(z.object({ name: z.string().trim().min(1).max(160), email: z.string().email().max(320) })).mutation(async ({ ctx, input }) => { if (await isEmailTakenByOther(input.email, ctx.user.id)) throw new Error("That email address is already in use"); const updated = await updateLocalAccount(ctx.user.id, { name: input.name, email: input.email.toLowerCase() }); if (!updated) return undefined; const { passwordHash: _passwordHash, ...safeUser } = updated; return safeUser; }),
     changePassword: protectedProcedure.input(z.object({ currentPassword: z.string().min(8), newPassword: z.string().min(8).max(200) })).mutation(async ({ ctx, input }) => { if (!ctx.user.passwordHash || !verifyPassword(input.currentPassword, ctx.user.passwordHash)) throw new Error("Current password is incorrect"); await updateLocalAccount(ctx.user.id, { passwordHash: hashPassword(input.newPassword) }); return { success: true }; }),
   }),
   public: router({
@@ -272,7 +285,7 @@ export const appRouter = router({
     restoreDefault: adminOnly.mutation(async ({ ctx }) => { await saveEmailTemplate({ ...ACCEPTANCE_DEFAULT, updatedBy: ctx.user.id }); await createAudit("Restored default acceptance email", ctx.user.id); return { success: true }; }),
     saveEmailConfig: adminOnly.input(z.object({ senderName: z.string().min(1).max(160), senderEmail: z.string().email(), replyTo: z.string().email().optional().or(z.literal("")), enabled: z.boolean() })).mutation(async ({ ctx, input }) => { await saveEmailConfig({ senderName: input.senderName, senderEmail: input.senderEmail, replyTo: input.replyTo, enabled: input.enabled, updatedBy: ctx.user.id }); await createAudit("Changed email sender configuration", ctx.user.id); return { success: true }; }),
     sendTestEmail: adminOnly.input(z.object({ recipient: z.string().email() })).mutation(async ({ ctx, input }) => { const result = await sendConfiguredEmail({ category: "SYSTEM_TEST", recipient: input.recipient, subject: "THE NEXT MIND email connection test", body: "This is a live connection test from THE NEXT MIND.", html: DEFAULT_HTML("<p>This is a live connection test from THE NEXT MIND.</p>"), adminId: ctx.user.id }); if (!result.ok) throw new Error(result.error); return { success: true, providerMessageId: result.id }; }),
-    sendGeneralEmail: adminOnly.input(z.object({ recipients: z.array(z.string().email()).min(1).max(50), subject: z.string().min(1).max(240), body: z.string().min(1), htmlBody: z.string().optional(), mediaIds: z.array(z.number()).max(20).optional() })).mutation(async ({ ctx, input }) => { const media = await getEmailMediaByIds(input.mediaIds ?? []); const results = []; for (const recipient of Array.from(new Set(input.recipients))) { const result = await sendConfiguredEmail({ category: "GENERAL", recipient, subject: input.subject, body: input.body, html: input.htmlBody ?? DEFAULT_HTML(textToEmailHtml(input.body)), media, adminId: ctx.user.id }); results.push({ recipient, sent: result.ok, error: result.ok ? undefined : result.error }); } await createAudit(`Sent general email to ${results.length} recipients`, ctx.user.id); return { processed: results.length, sent: results.filter(r => r.sent).length, failed: results.filter(r => !r.sent).length, results }; }),
+    sendGeneralEmail: adminOnly.input(z.object({ recipients: z.array(z.string().email()).min(1).max(50), subject: z.string().min(1).max(240), body: z.string().min(1), htmlBody: z.string().optional(), mediaIds: z.array(z.number()).max(20).optional() })).mutation(async ({ ctx, input }) => { const media = await getEmailMediaByIds(input.mediaIds ?? []); const html = input.htmlBody ? sanitizeEmailHtml(input.htmlBody) : DEFAULT_HTML(textToEmailHtml(input.body)); const results = []; for (const recipient of Array.from(new Set(input.recipients))) { const result = await sendConfiguredEmail({ category: "GENERAL", recipient, subject: input.subject, body: input.body, html, media, adminId: ctx.user.id }); results.push({ recipient, sent: result.ok, error: result.ok ? undefined : result.error }); } await createAudit(`Sent general email to ${results.length} recipients`, ctx.user.id); return { processed: results.length, sent: results.filter(r => r.sent).length, failed: results.filter(r => !r.sent).length, results }; }),
     uploadMedia: adminOnly.input(z.object({ filename: z.string().min(1).max(240), mimeType: z.string().regex(/^(image\/(png|jpeg|jpg|gif|webp)|video\/[a-z0-9.+-]+|audio\/[a-z0-9.+-]+|application\/(pdf|msword|vnd\.openxmlformats-officedocument\.wordprocessingml\.document|vnd\.ms-excel|vnd\.openxmlformats-officedocument\.spreadsheetml\.sheet|vnd\.ms-powerpoint|vnd\.openxmlformats-officedocument\.presentationml\.presentation|zip)|text\/(plain|csv))$/), dataBase64: z.string().max(12_000_000), placement: z.enum(["INLINE", "ATTACHMENT"]), templateId: z.number().optional() })).mutation(async ({ ctx, input }) => { const raw = Buffer.from(input.dataBase64.replace(/^data:[^;]+;base64,/, ""), "base64"); if (raw.length > 8 * 1024 * 1024) throw new Error("Media files must be 8 MB or smaller."); const stored = await storagePut(`email-media/${ctx.user.id}/${Date.now()}-${input.filename.replace(/[^a-zA-Z0-9._-]/g, "-")}`, raw, input.mimeType); const contentId = input.placement === "INLINE" ? `media-${crypto.randomUUID()}` : null; const created = await createEmailMedia({ templateId: input.templateId, fileKey: stored.key, fileUrl: stored.url, filename: input.filename, mimeType: input.mimeType, contentId, placement: input.placement, createdBy: ctx.user.id }); return { id: created?.id, url: stored.url, filename: input.filename, mimeType: input.mimeType, contentId, placement: input.placement }; }),
     media: adminOnly.input(z.object({ templateId: z.number().optional() })).query(({ input }) => getEmailMedia(input.templateId)),
     logs: adminOnly.input(z.object({ limit: z.number().min(1).max(100).default(50) })).query(({ input }) => listEmailLogs(input.limit)),

@@ -49,7 +49,11 @@ export async function runScheduledEmails(opts: { now?: Date; maxSends?: number; 
           const email = renderRuleEmail(rule, values);
           const result = await sendConfiguredEmail({ category: rule.kind, idempotencyKey: `${rule.kind.toLowerCase()}-${rule.id}-${reg.id}`, recipient: reg.email, subject: email.subject, body: email.text, html: email.html, registrationId: reg.id });
           await finishDelivery(deliveryId, result.ok ? { ok: true } : { ok: false, error: result.error });
-          result.ok ? summary.sent++ : summary.failed++;
+          if (result.ok) {
+            summary.sent++;
+          } else {
+            summary.failed++;
+          }
         } catch (error: any) {
           await finishDelivery(deliveryId, { ok: false, error: String(error?.message ?? error) }).catch(() => {});
           summary.failed++;

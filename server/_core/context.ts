@@ -1,28 +1,28 @@
-import type { CreateExpressContextOptions } from "@trpc/server/adapters/express";
-import type { User } from "../../drizzle/schema.js";
-import { sdk } from "./sdk.js";
+import type { FetchCreateContextFnOptions } from "@trpc/server/adapters/fetch";
+import type { User } from "../../drizzle/schema";
+import { sdk } from "./sdk";
 
 export type TrpcContext = {
-  req: CreateExpressContextOptions["req"];
-  res: CreateExpressContextOptions["res"];
+  req: Request;
+  resHeaders: Headers;
   user: User | null;
 };
 
 export async function createContext(
-  opts: CreateExpressContextOptions
+  opts: FetchCreateContextFnOptions,
 ): Promise<TrpcContext> {
   let user: User | null = null;
 
   try {
     user = await sdk.authenticateRequest(opts.req);
-  } catch (error) {
+  } catch {
     // Authentication is optional for public procedures.
     user = null;
   }
 
   return {
     req: opts.req,
-    res: opts.res,
+    resHeaders: opts.resHeaders,
     user,
   };
 }

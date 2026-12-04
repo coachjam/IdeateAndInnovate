@@ -5,7 +5,13 @@ import crypto from "node:crypto";
 import { ENV } from "./_core/env.js";
 
 const BUCKET = "email-media";
-const localStore = new Map<string, { data: Buffer; contentType: string }>();
+const globalForStorage = globalThis as typeof globalThis & {
+  __tnmLocalStorage?: Map<string, { data: Buffer; contentType: string }>;
+};
+const localStore = (globalForStorage.__tnmLocalStorage ??= new Map<
+  string,
+  { data: Buffer; contentType: string }
+>());
 
 function supabaseConfig(): { baseUrl: string; serviceKey: string } | null {
   const baseUrl = process.env.SUPABASE_URL || process.env.NEXT_PUBLIC_SUPABASE_URL;
