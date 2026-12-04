@@ -1,5 +1,5 @@
 import crypto from "node:crypto";
-import { storageGetSignedUrl } from "./storage.js";
+import { getLocalStoredObject, storageGetSignedUrl } from "./storage.js";
 import { ENV } from "./_core/env.js";
 
 type Media = { fileUrl: string; filename: string; mimeType: string; contentId?: string | null; placement: "INLINE" | "ATTACHMENT" };
@@ -23,9 +23,15 @@ export async function sendEmail(input: SendInput): Promise<SendResult> {
     const attachment: { content: string; name: string }[] = [];
     for (const media of (input.media ?? []).filter(m => m.placement === "ATTACHMENT")) {
       const signed = await storageGetSignedUrl(media.fileUrl);
-      const file = await fetch(signed);
-      if (!file.ok) throw new Error("Attachment could not be loaded");
-      attachment.push({ name: media.filename, content: Buffer.from(await file.arrayBuffer()).toString("base64") });
+      if (signed.startsWith("/api/local-storage/")) {
+        const local = getLocalStoredObject(signed.slice("/api/local-storage/".length));
+        if (!local) throw new Error("Attachment could not be loaded");
+        attachment.push({ name: media.filename, content: local.data.toString("base64") });
+      } else {
+        const file = await fetch(signed);
+        if (!file.ok) throw new Error("Attachment could not be loaded");
+        attachment.push({ name: media.filename, content: Buffer.from(await file.arrayBuffer()).toString("base64") });
+      }
     }
     const sender = parseSender(input.from);
     const response = await fetch("https://api.brevo.com/v3/smtp/email", {

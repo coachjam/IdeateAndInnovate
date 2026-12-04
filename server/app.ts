@@ -9,6 +9,7 @@ import { ensureDefaults } from "./db.js";
 import { createContext } from "./_core/context.js";
 import { registerSeoRoutes } from "./seoRoutes.js";
 import { runScheduledEmails } from "./scheduledRunner.js";
+import { getLocalStoredObject } from "./storage.js";
 
 /**
  * Builds the Express app with every route mounted, but does NOT call
@@ -26,6 +27,13 @@ export function createApp() {
   app.use(express.urlencoded({ limit: "50mb", extended: true }));
 
   registerStorageProxy(app);
+  app.get("/api/local-storage/*", (req, res) => {
+    const key = (req.params as Record<string, string>)[0];
+    const obj = key ? getLocalStoredObject(key) : undefined;
+    if (!obj) return res.status(404).send("Not found");
+    res.setHeader("Content-Type", obj.contentType);
+    res.send(obj.data);
+  });
   registerLocalAuthRoutes(app);
 
   // Seeds default email template / notification preference rows if

@@ -1,12 +1,74 @@
 import crypto from "node:crypto";
-import { and, desc, eq, gt, isNull, inArray, ne, or, like } from "drizzle-orm";
 import { z } from "zod";
 import { getCountries, getCountryCallingCode } from "libphonenumber-js";
 import { COOKIE_NAME } from "../shared/const.js";
 import { getSessionCookieOptions } from "./_core/cookies.js";
 import { systemRouter } from "./_core/systemRouter.js";
 import { adminProcedure, protectedProcedure, publicProcedure, router } from "./_core/trpc.js";
-import { createAudit, createContactSubmission, deleteScheduledRule, listScheduledRules, saveScheduledRule, scheduledRuleStats, createEmailLog, createNotification, createPartnershipRequest, createProgram, createSpeaker, deleteCommunityLink, deleteContactSubmission, deletePartnershipRequest, getInboxCounts, listContactSubmissions, listPartnershipRequests, listRegistrationsForExport, recentSubmissionCount, updateContactSubmissionStatus, updatePartnershipRequest, deleteRegistration, deleteSpeaker, ensureDefaults, getConfig, getDb, getEmailMedia, getProgramById, getProgramSpeakers, getProgramWebinarDetails, getPublicProgramBundle, getRegistration, getSiteSettings, getStats, listCommunityLinks, listPrograms, listRegistrations, listSpeakers, setProgramSpeakers, updateEmailLog, updateLocalAccount, updateProgram, updateSiteSettings, updateSpeaker, upsertCommunityLink, upsertProgramWebinarDetails } from "./db.js";
+import {
+  consumeAdminInvite,
+  createAdminInvite,
+  createAudit,
+  createContactSubmission,
+  createEmailMedia,
+  createNotification,
+  createPartnershipRequest,
+  createProgram,
+  createRegistration,
+  createSpeaker,
+  deleteAdminInvite,
+  deleteCommunityLink,
+  deleteContactSubmission,
+  deletePartnershipRequest,
+  deleteRegistration,
+  deleteScheduledRule,
+  deleteSpeaker,
+  dismissAdmin,
+  ensureDefaults,
+  getConfig,
+  getEmailLogById,
+  getEmailMedia,
+  getEmailMediaByIds,
+  getInboxCounts,
+  getNotificationPreferences,
+  getProgramById,
+  getProgramSpeakers,
+  getProgramWebinarDetails,
+  getPublicProgramBundle,
+  getRegistration,
+  getSiteSettings,
+  getStats,
+  isEmailTakenByOther,
+  listAdminInvites,
+  listAdmins,
+  listCommunityLinks,
+  listContactSubmissions,
+  listEmailLogs,
+  listNotifications,
+  listPartnershipRequests,
+  listPrograms,
+  listRegistrations,
+  listRegistrationsForExport,
+  listScheduledRules,
+  listSpeakers,
+  recentSubmissionCount,
+  revokeAdminInvite,
+  saveEmailConfig,
+  saveEmailTemplate,
+  saveNotificationPreferences,
+  saveScheduledRule,
+  scheduledRuleStats,
+  setProgramSpeakers,
+  updateContactSubmissionStatus,
+  updateLocalAccount,
+  updatePartnershipRequest,
+  updateProgram,
+  updateRegistrationReview,
+  updateSiteSettings,
+  updateSpeaker,
+  upsertCommunityLink,
+  upsertProgramWebinarDetails,
+} from "./db.js";
 import { sendConfiguredEmail } from "./mailer.js";
 import { renderRuleEmail, runScheduledEmails } from "./scheduledRunner.js";
 import { buildMergeValues, describeRule } from "./scheduled.js";
@@ -14,7 +76,6 @@ import { formatProgramDate, buildConfirmationEmail, REGISTRATION_CLOSED_MESSAGE,
 import { DEFAULT_BODY, DEFAULT_HTML, DEFAULT_SUBJECT, renderTemplate, sendEmail, textToEmailHtml } from "./email.js";
 import { hashPassword, verifyPassword } from "./local-auth.js";
 import { ENV } from "./_core/env.js";
-import { adminInvites, emailConfig, emailLogs, emailMedia, emailTemplates, notificationPreferences, notifications, registrations, users } from "../drizzle/schema.js";
 import { storagePut } from "./storage.js";
 import { sniffImage } from "./image.js";
 
@@ -36,7 +97,8 @@ function htmlForTemplate(template: { body: string; htmlBody?: string | null; gro
 const isUniqueViolation = (error: any) => error?.code === "23505" || error?.cause?.code === "23505" || String(error?.message ?? "").toLowerCase().includes("duplicate");
 const slugSchema = z.string().trim().min(1).max(160).regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/, "Use lowercase letters, numbers and hyphens only.");
 const optText = (max: number) => z.string().max(max).nullable();
-const optUrl = (max: number) => z.string().url().max(max).nullable();
+const urlOrLocal = (max: number) => z.string().max(max).refine(v => v.startsWith("/api/local-storage/") || z.string().url().safeParse(v).success, "Enter a valid URL.");
+const optUrl = (max: number) => urlOrLocal(max).nullable();
 const programTypeInput = z.enum(["WEBINAR", "WORKSHOP", "COURSE", "CHALLENGE", "TRAINING", "COMMUNITY_INITIATIVE", "OTHER"]);
 const programStatusInput = z.enum(["UPCOMING", "ONGOING", "COMPLETED"]);
 const programFields = {
@@ -48,7 +110,7 @@ const programFields = {
 };
 const programCreateInput = z.object(programFields).partial().required({ slug: true, title: true });
 const programUpdateInput = z.object(programFields).partial().extend({ id: z.number().int().positive() });
-const speakerFields = { name: z.string().trim().min(1).max(160), photoUrl: z.string().url().max(700), role: z.string().max(160), bio: z.string(), socialLinks: z.string(), website: z.string().url().max(500) };
+const speakerFields = { name: z.string().trim().min(1).max(160), photoUrl: urlOrLocal(700), role: z.string().max(160), bio: z.string(), socialLinks: z.string(), website: z.string().url().max(500) };
 
 type ProgramRow = NonNullable<Awaited<ReturnType<typeof getProgramById>>>;
 async function sendProgramConfirmation(programs: ProgramRow[], person: { firstName: string; email: string }, registrationId: number) {
@@ -70,14 +132,13 @@ export const appRouter = router({
   auth: router({
     me: publicProcedure.query(({ ctx }) => ctx.user),
     logout: publicProcedure.mutation(({ ctx }) => { const options = getSessionCookieOptions(ctx.req); ctx.res.clearCookie(COOKIE_NAME, { ...options, maxAge: -1 }); return { success: true } as const; }),
-    updateAccount: protectedProcedure.input(z.object({ name: z.string().trim().min(1).max(160), email: z.string().email().max(320) })).mutation(async ({ ctx, input }) => { const existing = await getDb().then(db => db ? db.select().from(users).where(and(eq(users.email, input.email.toLowerCase()), ne(users.id, ctx.user.id))).limit(1) : []); if (existing?.[0]) throw new Error("That email address is already in use"); return updateLocalAccount(ctx.user.id, { name: input.name, email: input.email.toLowerCase() }); }),
+    updateAccount: protectedProcedure.input(z.object({ name: z.string().trim().min(1).max(160), email: z.string().email().max(320) })).mutation(async ({ ctx, input }) => { if (await isEmailTakenByOther(input.email, ctx.user.id)) throw new Error("That email address is already in use"); return updateLocalAccount(ctx.user.id, { name: input.name, email: input.email.toLowerCase() }); }),
     changePassword: protectedProcedure.input(z.object({ currentPassword: z.string().min(8), newPassword: z.string().min(8).max(200) })).mutation(async ({ ctx, input }) => { if (!ctx.user.passwordHash || !verifyPassword(input.currentPassword, ctx.user.passwordHash)) throw new Error("Current password is incorrect"); await updateLocalAccount(ctx.user.id, { passwordHash: hashPassword(input.newPassword) }); return { success: true }; }),
   }),
   public: router({
     countries: publicProcedure.query(() => countries),
     levels: publicProcedure.input(z.object({ country: z.string() })).query(({ input }) => levels[input.country] ?? []),
     register: publicProcedure.input(z.object({ programIds: z.array(z.number().int().positive()).min(1, "Select at least one program.").max(10), firstName: z.string().trim().min(1).max(120), lastName: z.string().trim().min(1).max(120), country: z.string(), countryCode: z.string(), whatsappNumber: z.string().min(5).max(40), classLevel: z.string(), school: z.string().trim().min(2).max(240), email: z.string().trim().email().max(320) })).mutation(async ({ input }) => {
-      const db = await getDb(); if (!db) throw new Error("Registration service is unavailable");
       const validCountry = countries.find(c => c.name === input.country && c.code === input.countryCode);
       if (!validCountry || !(levels[input.country] ?? []).includes(input.classLevel)) throw new Error("Please check your country and class selection.");
       const { programIds, ...person } = input;
@@ -93,8 +154,8 @@ export const appRouter = router({
         const gate = registrationState(program);
         if (!gate.open) { skipped.push({ title: program.title, reason: REGISTRATION_CLOSED_MESSAGE[gate.reason] }); continue; }
         try {
-          const rows = await db.insert(registrations).values({ ...person, email, programId: program.id, whatsappNumber: digits, normalizedWhatsapp: normalized, status: "ACCEPTED", reviewedAt: new Date() }).returning({ id: registrations.id });
-          registered.push({ id: rows[0].id, program });
+          const created = await createRegistration({ ...person, email, programId: program.id, whatsappNumber: digits, normalizedWhatsapp: normalized, status: "ACCEPTED", reviewedAt: new Date() });
+          registered.push({ id: created.id, program });
         } catch (error: any) {
           if (isUniqueViolation(error)) skipped.push({ title: program.title, reason: "You're already registered for this program." });
           else throw new Error("We couldn't save your registration. Please try again.");
@@ -204,27 +265,27 @@ export const appRouter = router({
     registrations: adminOnly.input(z.object({ status: z.enum(["PENDING", "ACCEPTED", "REJECTED"]).optional(), search: z.string().optional(), programId: z.number().int().positive().optional() })).query(({ input }) => listRegistrations(input)),
     registration: adminOnly.input(z.object({ id: z.number() })).query(({ input }) => getRegistration(input.id)),
     deleteRegistration: adminOnly.input(z.object({ id: z.number().int().positive() })).mutation(async ({ ctx, input }) => { const deleted = await deleteRegistration(input.id); if (!deleted) throw new Error("Registration not found."); await createAudit("Permanently deleted registration", ctx.user.id, undefined); return { success: true as const }; }),
-    updateStatus: adminOnly.input(z.object({ id: z.number(), status: z.enum(["ACCEPTED", "REJECTED"]), reason: z.string().optional() })).mutation(async ({ ctx, input }) => { const db = await getDb(); if (!db) throw new Error("Database unavailable"); const current = await getRegistration(input.id); if (!current) throw new Error("Registration not found"); if (current.status !== "PENDING") throw new Error("This request has already been reviewed."); await db.update(registrations).set({ status: input.status, reviewedAt: new Date(), reviewedBy: ctx.user.id, rejectionReason: input.reason ?? null }).where(and(eq(registrations.id, input.id), eq(registrations.status, "PENDING"))); await createAudit(`Registration ${input.status.toLowerCase()}`, ctx.user.id, input.id); if (input.status === "ACCEPTED") { await ensureDefaults(); const template = (await getConfig())?.template ?? ACCEPTANCE_DEFAULT; const rendered = htmlForTemplate(template, { firstName: current.firstName, lastName: current.lastName, fullName: `${current.firstName} ${current.lastName}`, school: current.school, classLevel: current.classLevel, country: current.country, email: current.email, whatsapp: `${current.countryCode} ${current.whatsappNumber}` }); await sendConfiguredEmail({ category: "ACCEPTANCE", recipient: current.email, subject: template.subject, body: rendered.body, html: rendered.html, adminId: ctx.user.id, registrationId: current.id, media: await getEmailMedia("id" in template ? template.id : undefined) }); } return { success: true }; }),
-    retryEmail: adminOnly.input(z.object({ logId: z.number() })).mutation(async ({ ctx, input }) => { const db = await getDb(); if (!db) throw new Error("Database unavailable"); const rows = await db.select().from(emailLogs).where(eq(emailLogs.id, input.logId)).limit(1); const failed = rows[0]; if (!failed || failed.status !== "FAILED") throw new Error("Only failed emails can be retried."); if (failed.registrationId) { const reg = await getRegistration(failed.registrationId); if (!reg) throw new Error("Registration not found."); const template = (await getConfig())?.template ?? ACCEPTANCE_DEFAULT; const rendered = htmlForTemplate(template, { firstName: reg.firstName, lastName: reg.lastName, fullName: `${reg.firstName} ${reg.lastName}`, school: reg.school, classLevel: reg.classLevel, country: reg.country, email: reg.email, whatsapp: `${reg.countryCode} ${reg.whatsappNumber}` }); return sendConfiguredEmail({ category: "ACCEPTANCE", recipient: reg.email, subject: template.subject, body: rendered.body, html: rendered.html, adminId: ctx.user.id, registrationId: reg.id, retryOf: failed.id, media: await getEmailMedia("id" in template ? template.id : undefined) }); } throw new Error("This email cannot be retried automatically."); }),
+    updateStatus: adminOnly.input(z.object({ id: z.number(), status: z.enum(["ACCEPTED", "REJECTED"]), reason: z.string().optional() })).mutation(async ({ ctx, input }) => { const current = await getRegistration(input.id); if (!current) throw new Error("Registration not found"); if (current.status !== "PENDING") throw new Error("This request has already been reviewed."); await updateRegistrationReview(input.id, input.status, ctx.user.id, input.reason ?? null); await createAudit(`Registration ${input.status.toLowerCase()}`, ctx.user.id, input.id); if (input.status === "ACCEPTED") { await ensureDefaults(); const template = (await getConfig())?.template ?? ACCEPTANCE_DEFAULT; const rendered = htmlForTemplate(template, { firstName: current.firstName, lastName: current.lastName, fullName: `${current.firstName} ${current.lastName}`, school: current.school, classLevel: current.classLevel, country: current.country, email: current.email, whatsapp: `${current.countryCode} ${current.whatsappNumber}` }); await sendConfiguredEmail({ category: "ACCEPTANCE", recipient: current.email, subject: template.subject, body: rendered.body, html: rendered.html, adminId: ctx.user.id, registrationId: current.id, media: await getEmailMedia("id" in template ? template.id : undefined) }); } return { success: true }; }),
+    retryEmail: adminOnly.input(z.object({ logId: z.number() })).mutation(async ({ ctx, input }) => { const failed = await getEmailLogById(input.logId); if (!failed || failed.status !== "FAILED") throw new Error("Only failed emails can be retried."); if (failed.registrationId) { const reg = await getRegistration(failed.registrationId); if (!reg) throw new Error("Registration not found."); const template = (await getConfig())?.template ?? ACCEPTANCE_DEFAULT; const rendered = htmlForTemplate(template, { firstName: reg.firstName, lastName: reg.lastName, fullName: `${reg.firstName} ${reg.lastName}`, school: reg.school, classLevel: reg.classLevel, country: reg.country, email: reg.email, whatsapp: `${reg.countryCode} ${reg.whatsappNumber}` }); return sendConfiguredEmail({ category: "ACCEPTANCE", recipient: reg.email, subject: template.subject, body: rendered.body, html: rendered.html, adminId: ctx.user.id, registrationId: reg.id, retryOf: failed.id, media: await getEmailMedia("id" in template ? template.id : undefined) }); } throw new Error("This email cannot be retried automatically."); }),
     config: adminOnly.query(async () => { await ensureDefaults(); const result = await getConfig(); if (result?.config) { const { gmailClientIdEncrypted, gmailClientSecretEncrypted, gmailRefreshTokenEncrypted, ...safeConfig } = result.config; return { ...result, config: { ...safeConfig, brevoConfigured: Boolean(ENV.brevoApiKey) } }; } return result; }),
-    saveTemplate: adminOnly.input(z.object({ category: emailCategory.default("ACCEPTANCE"), subject: z.string().min(1).max(240), body: z.string().min(1), htmlBody: z.string().optional(), groupLink: z.string().url().optional().or(z.literal("")), channelLink: z.string().url().optional().or(z.literal("")) })).mutation(async ({ ctx, input }) => { const db = await getDb(); if (!db) throw new Error("Database unavailable"); const existing = await db.select().from(emailTemplates).where(eq(emailTemplates.category, input.category)).limit(1); const values = { ...input, category: input.category, updatedBy: ctx.user.id }; if (existing[0]) await db.update(emailTemplates).set(values).where(eq(emailTemplates.id, existing[0].id)); else await db.insert(emailTemplates).values(values); await createAudit(`Edited ${input.category.toLowerCase()} email template`, ctx.user.id); return { success: true }; }),
-    restoreDefault: adminOnly.mutation(async ({ ctx }) => { const db = await getDb(); if (!db) throw new Error("Database unavailable"); const existing = await db.select().from(emailTemplates).where(eq(emailTemplates.category, "ACCEPTANCE")).limit(1); const values = { ...ACCEPTANCE_DEFAULT, updatedBy: ctx.user.id }; if (existing[0]) await db.update(emailTemplates).set(values).where(eq(emailTemplates.id, existing[0].id)); else await db.insert(emailTemplates).values(values); await createAudit("Restored default acceptance email", ctx.user.id); return { success: true }; }),
-    saveEmailConfig: adminOnly.input(z.object({ senderName: z.string().min(1).max(160), senderEmail: z.string().email(), replyTo: z.string().email().optional().or(z.literal("")), enabled: z.boolean() })).mutation(async ({ ctx, input }) => { const db = await getDb(); if (!db) throw new Error("Database unavailable"); const existing = await db.select().from(emailConfig).limit(1); const values = { senderName: input.senderName, senderEmail: input.senderEmail, replyTo: input.replyTo, enabled: input.enabled, updatedBy: ctx.user.id }; if (existing[0]) await db.update(emailConfig).set(values).where(eq(emailConfig.id, existing[0].id)); else await db.insert(emailConfig).values(values); await createAudit("Changed email sender configuration", ctx.user.id); return { success: true }; }),
+    saveTemplate: adminOnly.input(z.object({ category: emailCategory.default("ACCEPTANCE"), subject: z.string().min(1).max(240), body: z.string().min(1), htmlBody: z.string().optional(), groupLink: z.string().url().optional().or(z.literal("")), channelLink: z.string().url().optional().or(z.literal("")) })).mutation(async ({ ctx, input }) => { await saveEmailTemplate({ ...input, category: input.category, updatedBy: ctx.user.id }); await createAudit(`Edited ${input.category.toLowerCase()} email template`, ctx.user.id); return { success: true }; }),
+    restoreDefault: adminOnly.mutation(async ({ ctx }) => { await saveEmailTemplate({ ...ACCEPTANCE_DEFAULT, updatedBy: ctx.user.id }); await createAudit("Restored default acceptance email", ctx.user.id); return { success: true }; }),
+    saveEmailConfig: adminOnly.input(z.object({ senderName: z.string().min(1).max(160), senderEmail: z.string().email(), replyTo: z.string().email().optional().or(z.literal("")), enabled: z.boolean() })).mutation(async ({ ctx, input }) => { await saveEmailConfig({ senderName: input.senderName, senderEmail: input.senderEmail, replyTo: input.replyTo, enabled: input.enabled, updatedBy: ctx.user.id }); await createAudit("Changed email sender configuration", ctx.user.id); return { success: true }; }),
     sendTestEmail: adminOnly.input(z.object({ recipient: z.string().email() })).mutation(async ({ ctx, input }) => { const result = await sendConfiguredEmail({ category: "SYSTEM_TEST", recipient: input.recipient, subject: "THE NEXT MIND email connection test", body: "This is a live connection test from THE NEXT MIND.", html: DEFAULT_HTML("<p>This is a live connection test from THE NEXT MIND.</p>"), adminId: ctx.user.id }); if (!result.ok) throw new Error(result.error); return { success: true, providerMessageId: result.id }; }),
-    sendGeneralEmail: adminOnly.input(z.object({ recipients: z.array(z.string().email()).min(1).max(50), subject: z.string().min(1).max(240), body: z.string().min(1), htmlBody: z.string().optional(), mediaIds: z.array(z.number()).max(20).optional() })).mutation(async ({ ctx, input }) => { const db = await getDb(); if (!db) throw new Error("Database unavailable"); const media = input.mediaIds?.length ? await db.select().from(emailMedia).where(inArray(emailMedia.id, input.mediaIds)) : []; const results = []; for (const recipient of Array.from(new Set(input.recipients))) { const result = await sendConfiguredEmail({ category: "GENERAL", recipient, subject: input.subject, body: input.body, html: input.htmlBody ?? DEFAULT_HTML(textToEmailHtml(input.body)), media, adminId: ctx.user.id }); results.push({ recipient, sent: result.ok, error: result.ok ? undefined : result.error }); } await createAudit(`Sent general email to ${results.length} recipients`, ctx.user.id); return { processed: results.length, sent: results.filter(r => r.sent).length, failed: results.filter(r => !r.sent).length, results }; }),
-    uploadMedia: adminOnly.input(z.object({ filename: z.string().min(1).max(240), mimeType: z.string().regex(/^(image\/(png|jpeg|jpg|gif|webp)|video\/[a-z0-9.+-]+|audio\/[a-z0-9.+-]+|application\/(pdf|msword|vnd\.openxmlformats-officedocument\.wordprocessingml\.document|vnd\.ms-excel|vnd\.openxmlformats-officedocument\.spreadsheetml\.sheet|vnd\.ms-powerpoint|vnd\.openxmlformats-officedocument\.presentationml\.presentation|zip)|text\/(plain|csv))$/), dataBase64: z.string().max(12_000_000), placement: z.enum(["INLINE", "ATTACHMENT"]), templateId: z.number().optional() })).mutation(async ({ ctx, input }) => { const raw = Buffer.from(input.dataBase64.replace(/^data:[^;]+;base64,/, ""), "base64"); if (raw.length > 8 * 1024 * 1024) throw new Error("Media files must be 8 MB or smaller."); const stored = await storagePut(`email-media/${ctx.user.id}/${Date.now()}-${input.filename.replace(/[^a-zA-Z0-9._-]/g, "-")}`, raw, input.mimeType); const db = await getDb(); if (!db) throw new Error("Database unavailable"); const contentId = input.placement === "INLINE" ? `media-${crypto.randomUUID()}` : null; await db.insert(emailMedia).values({ templateId: input.templateId, fileKey: stored.key, fileUrl: stored.url, filename: input.filename, mimeType: input.mimeType, contentId, placement: input.placement, createdBy: ctx.user.id }); const created = await db.select().from(emailMedia).where(eq(emailMedia.fileKey, stored.key)).orderBy(desc(emailMedia.id)).limit(1); return { id: created[0]?.id, url: stored.url, filename: input.filename, mimeType: input.mimeType, contentId, placement: input.placement }; }),
+    sendGeneralEmail: adminOnly.input(z.object({ recipients: z.array(z.string().email()).min(1).max(50), subject: z.string().min(1).max(240), body: z.string().min(1), htmlBody: z.string().optional(), mediaIds: z.array(z.number()).max(20).optional() })).mutation(async ({ ctx, input }) => { const media = await getEmailMediaByIds(input.mediaIds ?? []); const results = []; for (const recipient of Array.from(new Set(input.recipients))) { const result = await sendConfiguredEmail({ category: "GENERAL", recipient, subject: input.subject, body: input.body, html: input.htmlBody ?? DEFAULT_HTML(textToEmailHtml(input.body)), media, adminId: ctx.user.id }); results.push({ recipient, sent: result.ok, error: result.ok ? undefined : result.error }); } await createAudit(`Sent general email to ${results.length} recipients`, ctx.user.id); return { processed: results.length, sent: results.filter(r => r.sent).length, failed: results.filter(r => !r.sent).length, results }; }),
+    uploadMedia: adminOnly.input(z.object({ filename: z.string().min(1).max(240), mimeType: z.string().regex(/^(image\/(png|jpeg|jpg|gif|webp)|video\/[a-z0-9.+-]+|audio\/[a-z0-9.+-]+|application\/(pdf|msword|vnd\.openxmlformats-officedocument\.wordprocessingml\.document|vnd\.ms-excel|vnd\.openxmlformats-officedocument\.spreadsheetml\.sheet|vnd\.ms-powerpoint|vnd\.openxmlformats-officedocument\.presentationml\.presentation|zip)|text\/(plain|csv))$/), dataBase64: z.string().max(12_000_000), placement: z.enum(["INLINE", "ATTACHMENT"]), templateId: z.number().optional() })).mutation(async ({ ctx, input }) => { const raw = Buffer.from(input.dataBase64.replace(/^data:[^;]+;base64,/, ""), "base64"); if (raw.length > 8 * 1024 * 1024) throw new Error("Media files must be 8 MB or smaller."); const stored = await storagePut(`email-media/${ctx.user.id}/${Date.now()}-${input.filename.replace(/[^a-zA-Z0-9._-]/g, "-")}`, raw, input.mimeType); const contentId = input.placement === "INLINE" ? `media-${crypto.randomUUID()}` : null; const created = await createEmailMedia({ templateId: input.templateId, fileKey: stored.key, fileUrl: stored.url, filename: input.filename, mimeType: input.mimeType, contentId, placement: input.placement, createdBy: ctx.user.id }); return { id: created?.id, url: stored.url, filename: input.filename, mimeType: input.mimeType, contentId, placement: input.placement }; }),
     media: adminOnly.input(z.object({ templateId: z.number().optional() })).query(({ input }) => getEmailMedia(input.templateId)),
-    logs: adminOnly.input(z.object({ limit: z.number().min(1).max(100).default(50) })).query(async ({ input }) => { const db = await getDb(); if (!db) return []; return db.select().from(emailLogs).orderBy(desc(emailLogs.createdAt)).limit(input.limit); }),
-    notificationPreferences: adminOnly.query(async () => { const db = await getDb(); if (!db) return undefined; await ensureDefaults(); const rows = await db.select().from(notificationPreferences).limit(1); return rows[0]; }),
-    saveNotificationPreferences: adminOnly.input(z.object({ masterEnabled: z.boolean(), newRegistration: z.boolean(), emailFailure: z.boolean(), adminEvents: z.boolean() })).mutation(async ({ ctx, input }) => { const db = await getDb(); if (!db) throw new Error("Database unavailable"); const existing = await db.select().from(notificationPreferences).limit(1); if (existing[0]) await db.update(notificationPreferences).set({ ...input, updatedBy: ctx.user.id }).where(eq(notificationPreferences.id, existing[0].id)); else await db.insert(notificationPreferences).values({ ...input, updatedBy: ctx.user.id }); await createAudit("Changed notification preferences", ctx.user.id); return { success: true }; }),
-    notifications: adminOnly.query(async () => { const db = await getDb(); if (!db) return []; return db.select().from(notifications).orderBy(desc(notifications.createdAt)).limit(50); }),
-    admins: adminOnly.query(async () => { const db = await getDb(); if (!db) return []; return db.select({ id: users.id, name: users.name, email: users.email, loginMethod: users.loginMethod, createdAt: users.createdAt, lastSignedIn: users.lastSignedIn }).from(users).where(eq(users.role, "admin")).orderBy(desc(users.lastSignedIn)); }),
-    dismissAdmin: adminOnly.input(z.object({ id: z.number().int().positive() })).mutation(async ({ ctx, input }) => { if (ctx.user.id === input.id) throw new Error("You cannot dismiss your own active admin account."); const db = await getDb(); if (!db) throw new Error("Database unavailable"); await db.update(users).set({ role: "user" }).where(and(eq(users.id, input.id), eq(users.role, "admin"))); await createAudit("Dismissed administrator", ctx.user.id); return { success: true as const }; }),
-    createInvite: adminOnly.input(z.object({ origin: z.string().url(), hours: z.number().min(1).max(168).default(24) })).mutation(async ({ ctx, input }) => { const db = await getDb(); if (!db) throw new Error("Database unavailable"); const raw = crypto.randomBytes(32).toString("hex"); const hash = crypto.createHash("sha256").update(raw).digest("hex"); await db.insert(adminInvites).values({ tokenHash: hash, createdBy: ctx.user.id, expiresAt: new Date(Date.now() + input.hours * 3600000) }); await createAudit("Generated admin invite", ctx.user.id); return { url: `${input.origin}/auth/signup/${raw}` }; }),
-    invites: adminOnly.query(async () => { const db = await getDb(); if (!db) return []; return db.select({ id: adminInvites.id, createdAt: adminInvites.createdAt, expiresAt: adminInvites.expiresAt, usedAt: adminInvites.usedAt, revokedAt: adminInvites.revokedAt }).from(adminInvites).orderBy(desc(adminInvites.createdAt)).limit(100); }),
-    revokeInvite: adminOnly.input(z.object({ id: z.number().int().positive() })).mutation(async ({ ctx, input }) => { const db = await getDb(); if (!db) throw new Error("Database unavailable"); await db.update(adminInvites).set({ revokedAt: new Date() }).where(and(eq(adminInvites.id, input.id), isNull(adminInvites.usedAt), isNull(adminInvites.revokedAt))); await createAudit("Revoked admin invite", ctx.user.id); return { success: true as const }; }),
-    deleteInvite: adminOnly.input(z.object({ id: z.number().int().positive() })).mutation(async ({ ctx, input }) => { const db = await getDb(); if (!db) throw new Error("Database unavailable"); await db.delete(adminInvites).where(eq(adminInvites.id, input.id)); await createAudit("Deleted admin invite", ctx.user.id); return { success: true as const }; }),
-    consumeInvite: protectedProcedure.input(z.object({ token: z.string().min(32).max(128) })).mutation(async ({ ctx, input }) => { const db = await getDb(); if (!db) throw new Error("Database unavailable"); const hash = crypto.createHash("sha256").update(input.token).digest("hex"); const rows = await db.select().from(adminInvites).where(and(eq(adminInvites.tokenHash, hash), isNull(adminInvites.usedAt), isNull(adminInvites.revokedAt), gt(adminInvites.expiresAt, new Date()))).limit(1); if (!rows[0]) throw new Error("This invitation is invalid, expired, revoked, or already used."); await db.update(adminInvites).set({ usedAt: new Date(), usedBy: ctx.user.id }).where(eq(adminInvites.id, rows[0].id)); await db.update(users).set({ role: "admin" }).where(eq(users.id, ctx.user.id)); await createAudit("Joined as admin using invite", ctx.user.id); return { success: true }; }),
+    logs: adminOnly.input(z.object({ limit: z.number().min(1).max(100).default(50) })).query(({ input }) => listEmailLogs(input.limit)),
+    notificationPreferences: adminOnly.query(() => getNotificationPreferences()),
+    saveNotificationPreferences: adminOnly.input(z.object({ masterEnabled: z.boolean(), newRegistration: z.boolean(), emailFailure: z.boolean(), adminEvents: z.boolean() })).mutation(async ({ ctx, input }) => { await saveNotificationPreferences({ ...input, updatedBy: ctx.user.id }); await createAudit("Changed notification preferences", ctx.user.id); return { success: true }; }),
+    notifications: adminOnly.query(() => listNotifications()),
+    admins: adminOnly.query(() => listAdmins()),
+    dismissAdmin: adminOnly.input(z.object({ id: z.number().int().positive() })).mutation(async ({ ctx, input }) => { if (ctx.user.id === input.id) throw new Error("You cannot dismiss your own active admin account."); await dismissAdmin(input.id); await createAudit("Dismissed administrator", ctx.user.id); return { success: true as const }; }),
+    createInvite: adminOnly.input(z.object({ origin: z.string().url(), hours: z.number().min(1).max(168).default(24) })).mutation(async ({ ctx, input }) => { const raw = crypto.randomBytes(32).toString("hex"); const hash = crypto.createHash("sha256").update(raw).digest("hex"); await createAdminInvite(hash, ctx.user.id, new Date(Date.now() + input.hours * 3600000)); await createAudit("Generated admin invite", ctx.user.id); return { url: `${input.origin}/auth/signup/${raw}` }; }),
+    invites: adminOnly.query(() => listAdminInvites()),
+    revokeInvite: adminOnly.input(z.object({ id: z.number().int().positive() })).mutation(async ({ ctx, input }) => { await revokeAdminInvite(input.id); await createAudit("Revoked admin invite", ctx.user.id); return { success: true as const }; }),
+    deleteInvite: adminOnly.input(z.object({ id: z.number().int().positive() })).mutation(async ({ ctx, input }) => { await deleteAdminInvite(input.id); await createAudit("Deleted admin invite", ctx.user.id); return { success: true as const }; }),
+    consumeInvite: protectedProcedure.input(z.object({ token: z.string().min(32).max(128) })).mutation(async ({ ctx, input }) => { const ok = await consumeAdminInvite(input.token, ctx.user.id); if (!ok) throw new Error("This invitation is invalid, expired, revoked, or already used."); await createAudit("Joined as admin using invite", ctx.user.id); return { success: true }; }),
   }),
 });
 export type AppRouter = typeof appRouter;

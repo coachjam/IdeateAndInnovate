@@ -1,22 +1,18 @@
-// Storage helpers backed by Supabase Storage (uses the service-role key that
-// the Supabase-Vercel integration already syncs — no separate setup needed).
-// Uploads go straight to Supabase's REST endpoint; the bucket is public, so
-// storagePut returns a permanent, directly-embeddable URL (useful for email
-// <img> tags, which must be absolute anyway).
+// Storage helpers backed by Supabase Storage when configured, with an
+// in-memory fallback for environments without external storage credentials.
 
 import crypto from "node:crypto";
 import { ENV } from "./_core/env.js";
 
 const BUCKET = "email-media";
+const localStore = new Map<string, { data: Buffer; contentType: string }>();
 
-function supabaseConfig(): { baseUrl: string; serviceKey: string } {
+function supabaseConfig(): { baseUrl: string; serviceKey: string } | null {
   const baseUrl = process.env.SUPABASE_URL || process.env.NEXT_PUBLIC_SUPABASE_URL;
   const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.SUPABASE_SECRET_KEY;
 
   if (!baseUrl || !serviceKey) {
-    throw new Error(
-      "Storage config missing: connect the Supabase-Vercel integration (syncs SUPABASE_URL + SUPABASE_SERVICE_ROLE_KEY), or set them manually.",
-    );
+    return null;
   }
 
   return { baseUrl: baseUrl.replace(/\/+$/, ""), serviceKey };
@@ -37,19 +33,28 @@ function publicUrl(baseUrl: string, key: string): string {
   return `${baseUrl}/storage/v1/object/public/${BUCKET}/${key}`;
 }
 
+export function getLocalStoredObject(key: string) {
+  return localStore.get(normalizeKey(key));
+}
+
 export async function storagePut(
   relKey: string,
   data: Buffer | Uint8Array | string,
   contentType = "application/octet-stream",
 ): Promise<{ key: string; url: string }> {
-  const { baseUrl, serviceKey } = supabaseConfig();
+  const cfg = supabaseConfig();
   const key = appendHashSuffix(normalizeKey(relKey));
   const body = typeof data === "string" ? Buffer.from(data) : Buffer.from(data as any);
 
-  const uploadResp = await fetch(`${baseUrl}/storage/v1/object/${BUCKET}/${key}`, {
+  if (!cfg) {
+    localStore.set(key, { data: body, contentType });
+    return { key, url: `/api/local-storage/${key}` };
+  }
+
+  const uploadResp = await fetch(`${cfg.baseUrl}/storage/v1/object/${BUCKET}/${key}`, {
     method: "POST",
     headers: {
-      Authorization: `Bearer ${serviceKey}`,
+      Authorization: `Bearer ${cfg.serviceKey}`,
       "Content-Type": contentType,
       "x-upsert": "false",
     },
@@ -61,27 +66,20 @@ export async function storagePut(
     throw new Error(`Storage upload failed (${uploadResp.status}): ${msg}`);
   }
 
-  return { key, url: publicUrl(baseUrl, key) };
+  return { key, url: publicUrl(cfg.baseUrl, key) };
 }
 
 export async function storageGet(relKey: string): Promise<{ key: string; url: string }> {
-  const { baseUrl } = supabaseConfig();
+  const cfg = supabaseConfig();
   const key = normalizeKey(relKey);
-  return { key, url: publicUrl(baseUrl, key) };
+  if (!cfg) return { key, url: `/api/local-storage/${key}` };
+  return { key, url: publicUrl(cfg.baseUrl, key) };
 }
 
-// Historically this returned a short-lived signed URL for a relative Forge
-// key (referenced as /manus-storage/{key}). The bucket is public now, so a
-// fresh Supabase-hosted key just resolves to its permanent public URL. Three
-// shapes can show up here, depending on how old the referencing row is:
-//  - an absolute URL (every new upload) -> already usable, pass through
-//  - a legacy "/manus-storage/{key}" reference -> that file lives in Forge,
-//    not Supabase, so it's presigned the old way (only reachable if Forge
-//    credentials are still configured)
-//  - a bare relative key -> treated as a Supabase key (shouldn't occur for
-//    anything storagePut produced, since that always returns an absolute URL)
 export async function storageGetSignedUrl(relKeyOrUrl: string): Promise<string> {
-  if (/^https?:\/\//i.test(relKeyOrUrl)) return relKeyOrUrl;
+  if (/^https?:\/\//i.test(relKeyOrUrl) || relKeyOrUrl.startsWith("/api/local-storage/")) {
+    return relKeyOrUrl;
+  }
 
   if (relKeyOrUrl.startsWith("/manus-storage/")) {
     const forgeUrl = ENV.forgeApiUrl;
@@ -97,6 +95,7 @@ export async function storageGetSignedUrl(relKeyOrUrl: string): Promise<string> 
     return url;
   }
 
-  const { baseUrl } = supabaseConfig();
-  return publicUrl(baseUrl, normalizeKey(relKeyOrUrl));
+  const cfg = supabaseConfig();
+  if (!cfg) return `/api/local-storage/${normalizeKey(relKeyOrUrl)}`;
+  return publicUrl(cfg.baseUrl, normalizeKey(relKeyOrUrl));
 }
