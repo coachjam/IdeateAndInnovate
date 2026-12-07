@@ -2,6 +2,10 @@ import crypto from "node:crypto";
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { safeAdminReturnTo } from "@shared/const";
+import {
+  getValidatedBootstrapAdminToken,
+  verifyBootstrapSetupToken,
+} from "@server/_core/authSecret";
 import { countUsers, createLocalUser } from "@server/db";
 import {
   applySessionCookie,
@@ -19,15 +23,8 @@ const bootstrapSchema = z.object({
   name: z.string().trim().min(1).max(160),
   email: localEmailSchema,
   password: localPasswordSchema,
-  setupToken: z.string().min(16).optional(),
+  setupToken: z.string().trim().min(1).max(256).optional(),
 });
-
-function matchesSetupToken(provided: string | undefined, expected: string): boolean {
-  if (!provided) return false;
-  const a = Buffer.from(provided);
-  const b = Buffer.from(expected);
-  return a.length === b.length && crypto.timingSafeEqual(a, b);
-}
 
 export async function POST(request: Request) {
   if (!isSameOriginRequest(request)) {
@@ -55,12 +52,20 @@ export async function POST(request: Request) {
     );
   }
 
-  const requiredSetupToken = process.env.BOOTSTRAP_ADMIN_TOKEN;
-  if (requiredSetupToken && !matchesSetupToken(parsed.data.setupToken, requiredSetupToken)) {
-    return NextResponse.json(
-      { error: "Invalid bootstrap setup token" },
-      { status: 403, headers: { "Cache-Control": "no-store" } },
-    );
+  const tokenConfig = getValidatedBootstrapAdminToken();
+  if (tokenConfig.configured) {
+    if (!tokenConfig.valid) {
+      return NextResponse.json(
+        { error: tokenConfig.error },
+        { status: 503, headers: { "Cache-Control": "no-store" } },
+      );
+    }
+    if (!verifyBootstrapSetupToken(parsed.data.setupToken, tokenConfig.token)) {
+      return NextResponse.json(
+        { error: "A valid bootstrap setup token is required." },
+        { status: 403, headers: { "Cache-Control": "no-store" } },
+      );
+    }
   }
 
   try {

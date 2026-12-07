@@ -5,6 +5,7 @@ const INSECURE_DEFAULTS = new Set([
   "changeme",
   "secret",
   "jwt_secret",
+  "bootstrap_admin_token",
 ]);
 
 const globalForAuth = globalThis as typeof globalThis & {
@@ -42,4 +43,35 @@ export function getJwtSecretBytes(): Uint8Array {
   }
 
   return globalForAuth.__tnmDevJwtSecret;
+}
+
+export type BootstrapTokenConfig =
+  | { configured: false }
+  | { configured: true; valid: true; token: string }
+  | { configured: true; valid: false; error: string };
+
+export function getValidatedBootstrapAdminToken(): BootstrapTokenConfig {
+  const raw = process.env.BOOTSTRAP_ADMIN_TOKEN?.trim() ?? "";
+  if (!raw) {
+    return { configured: false };
+  }
+  if (raw.length < 16 || INSECURE_DEFAULTS.has(raw.toLowerCase())) {
+    return {
+      configured: true,
+      valid: false,
+      error: "BOOTSTRAP_ADMIN_TOKEN must be at least 16 characters and not a default placeholder.",
+    };
+  }
+  return { configured: true, valid: true, token: raw };
+}
+
+export function verifyBootstrapSetupToken(
+  provided: string | undefined,
+  expected: string,
+): boolean {
+  const candidate = provided?.trim();
+  if (!candidate) return false;
+  const candidateDigest = crypto.createHash("sha256").update(candidate).digest();
+  const expectedDigest = crypto.createHash("sha256").update(expected).digest();
+  return crypto.timingSafeEqual(candidateDigest, expectedDigest);
 }

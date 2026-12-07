@@ -15,7 +15,6 @@ import {
   InsertPartnershipRequest,
   InsertProgram,
   InsertScheduledEmailRule,
-  InsertUser,
   notificationPreferences,
   notifications,
   partnershipRequests,
@@ -244,49 +243,6 @@ function matchesSearch(fields: Array<string | null | undefined>, search?: string
   if (!search) return true;
   const q = search.toLowerCase();
   return fields.some(f => (f ?? "").toLowerCase().includes(q));
-}
-
-export async function upsertUser(user: InsertUser) {
-  const db = await getDb();
-  if (!db) {
-    if (!user.openId) return;
-    const existing = mock.users.find(u => u.openId === user.openId);
-    const now = new Date();
-    if (existing) {
-      existing.name = user.name ?? null;
-      existing.email = user.email ?? null;
-      existing.loginMethod = user.loginMethod ?? null;
-      existing.lastSignedIn = user.lastSignedIn ?? now;
-      existing.updatedAt = now;
-      if (user.role) existing.role = user.role;
-      else if (user.openId === ENV.ownerOpenId) existing.role = "admin";
-    } else {
-      mock.users.push({
-        id: mock.genId(),
-        openId: user.openId,
-        name: user.name ?? null,
-        email: user.email ?? null,
-        passwordHash: user.passwordHash ?? null,
-        loginMethod: user.loginMethod ?? "local",
-        role: user.role ?? (user.openId === ENV.ownerOpenId ? "admin" : "user"),
-        createdAt: now,
-        updatedAt: now,
-        lastSignedIn: user.lastSignedIn ?? now,
-      });
-    }
-    return;
-  }
-  if (!user.openId) return;
-  const values: InsertUser = { openId: user.openId, name: user.name ?? null, email: user.email ?? null, loginMethod: user.loginMethod ?? null, lastSignedIn: user.lastSignedIn ?? new Date() };
-  const updateSet: any = { name: values.name, email: values.email, loginMethod: values.loginMethod, lastSignedIn: values.lastSignedIn };
-  if (user.role) {
-    values.role = user.role;
-    updateSet.role = user.role;
-  } else if (user.openId === ENV.ownerOpenId) {
-    values.role = "admin";
-    updateSet.role = "admin";
-  }
-  await db.insert(users).values(values).onConflictDoUpdate({ target: users.openId, set: updateSet });
 }
 
 export async function getUserByOpenId(openId: string) {

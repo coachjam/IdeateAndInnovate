@@ -78,6 +78,7 @@ import { formatProgramDate, buildConfirmationEmail, REGISTRATION_CLOSED_MESSAGE,
 import { DEFAULT_BODY, DEFAULT_HTML, DEFAULT_SUBJECT, renderTemplate, sendEmail, textToEmailHtml } from "./email.js";
 import { hashPassword, verifyPassword } from "./local-auth.js";
 import { ENV } from "./_core/env.js";
+import { isSecretConfigured } from "./_core/jobAuth.js";
 import { storagePut } from "./storage.js";
 import { sniffImage } from "./image.js";
 
@@ -223,7 +224,7 @@ export const appRouter = router({
   admin: router({
     scheduledRules: adminOnly.query(async () => {
       const [rules, stats] = await Promise.all([listScheduledRules(), scheduledRuleStats()]);
-      return { cronConfigured: Boolean(process.env.CRON_SECRET), rules: rules.map(r => ({ ...r, description: describeRule(r), sent: stats.find(x => x.ruleId === r.id && x.status === "SENT")?.n ?? 0, failed: stats.find(x => x.ruleId === r.id && x.status === "FAILED")?.n ?? 0 })) };
+      return { cronConfigured: isSecretConfigured("CRON_SECRET"), rules: rules.map(r => ({ ...r, description: describeRule(r), sent: stats.find(x => x.ruleId === r.id && x.status === "SENT")?.n ?? 0, failed: stats.find(x => x.ruleId === r.id && x.status === "FAILED")?.n ?? 0 })) };
     }),
     saveScheduledRule: adminOnly.input(z.object({ id: z.number().int().positive().optional(), kind: z.enum(["REMINDER", "FOLLOW_UP"]), label: z.string().trim().min(1).max(160), offsetMinutes: z.number().int().min(5).max(60 * 24 * 60), enabled: z.boolean(), subject: z.string().trim().min(1).max(240), body: z.string().min(1), htmlBody: z.string().nullable().optional() })).mutation(async ({ ctx, input }) => { const row = await saveScheduledRule({ ...input, htmlBody: input.htmlBody ?? null }); await createAudit(`${input.id ? "Updated" : "Created"} scheduled email "${input.label}"`, ctx.user.id); return row; }),
     deleteScheduledRule: adminOnly.input(z.object({ id: z.number().int().positive() })).mutation(async ({ ctx, input }) => { await deleteScheduledRule(input.id); await createAudit(`Deleted scheduled email ${input.id}`, ctx.user.id); return { success: true as const }; }),

@@ -1,78 +1,110 @@
 # IDEATE & INNOVATE
 
-IDEATE & INNOVATE (organised by Aurelith) is a cohort registration and administration platform. It provides a guided public registration experience, cohort directory, administrator review tools, invitation-based administrator access, centralized email automation, notifications, audit history, and secure account management.
+**IDEATE & INNOVATE (I&I)** — organised by **Aurelith** — is a Next.js 15 App Router web platform for discovering cohorts, managing participant registrations, orchestrating communications, and supporting partnerships across initiatives.
 
-## Authentication
+> **Product & Architecture Documentation:**
+> - Product requirements and v1.0 roadmap: [`product brief.md`](./product%20brief.md)
+> - Technical architecture & Supabase domain specification: [`architecture-implementation.md`](./architecture-implementation.md)
+> - Visual system, icon-first UX rules, and dual-theme specification: [`design.md`](./design.md)
+> - Scheduled reminder & follow-up runner guide: [`SCHEDULING.md`](./SCHEDULING.md)
 
-The application uses email-and-password accounts with signed HTTP-only session cookies. Google and other social sign-in providers are not used. When the database has no users, `/auth` presents the first-administrator setup flow. After the first administrator exists, additional administrators are created through one-time invite links from the admin panel.
+---
 
-The optional `BOOTSTRAP_ADMIN_TOKEN` environment variable can require a private setup token during first-administrator creation. Passwords are stored as scrypt hashes and are never stored in plaintext.
+## Tech Stack
 
-## Main routes
+- **Framework:** Next.js 15 (App Router, React Server Components, Route Handlers) & React 19
+- **Styling & Animation:** Tailwind CSS v4, GSAP (`FloatingLogoBackground`), Motion (`motion/react`), Lucide React icons, Space Grotesk / JetBrains Mono / Sora typography
+- **API & Data:** tRPC v11 (`/api/trpc/[trpc]`), Drizzle ORM, PostgreSQL (`postgres` driver, Supabase Supavisor transaction-pooler safe)
+- **Storage & Email:** Supabase Storage REST (`server/storage.ts`, with local dev fallback), Brevo Transactional Email API (`server/email.ts`), Vercel Cron (`/api/cron/reminders`)
+- **Testing & Quality:** Vitest, TypeScript (`tsc --noEmit`), ESLint (`eslint-config-next`)
+
+---
+
+## Main Application Routes
 
 | Route | Purpose |
 | --- | --- |
-| `/` | Public student registration flow |
-| `/auth` | First-administrator setup or account sign-in |
-| `/auth/signup/:token` | One-time invited account creation |
-| `/admin` | Protected administration console |
+| `/` | Public homepage with featured cohort, community links, and partner CTA |
+| `/programs` | Public cohort directory |
+| `/programs/[slug]` | Individual cohort detail page with schedule, speaker showcase, and registration CTA |
+| `/register` | Public participant cohort registration flow |
+| `/partner` | Partnership inquiry submission form |
+| `/contact` | General contact submission form |
+| `/auth` | First-administrator bootstrap setup (when `users` is empty) or administrator sign-in |
+| `/auth/signup/[token]` | Invited administrator onboarding via one-time token |
+| `/admin` | Protected multi-tab administration console |
+| `/admin/invite/[token]` | Administrative invite acceptance route |
+| `/api/trpc/[trpc]` | tRPC HTTP API endpoint |
+| `/api/cron/reminders` | Secured Vercel Cron endpoint for scheduled reminder/follow-up emails |
+| `/robots.txt` & `/sitemap.xml` | Dynamic SEO crawl directives and sitemap |
 
-## Configuration
+---
 
-The runtime reads configuration from environment variables. Do not commit secrets to source control.
+## Authentication
+
+Administrator authentication currently uses email-and-password credentials stored as scrypt hashes paired with signed HTTP-only JWT session cookies (`JWT_SECRET`).
+
+- When the `users` table is empty, `/auth` enables first-administrator setup (optionally gated by `BOOTSTRAP_ADMIN_TOKEN`).
+- Subsequent administrators are onboarded strictly via one-time invite links generated from `/admin`.
+- Google and public student/participant accounts are not used (I&I is intentionally non-LMS).
+
+---
+
+## Environment Configuration
+
+Copy `.env.example` to `.env.local` for local development and never commit secrets.
 
 | Variable | Purpose |
 | --- | --- |
-| `DATABASE_URL` | Postgres connection string (Supabase). Use the Transaction pooler (port 6543) string on Vercel/serverless; either the pooler or the direct (5432) string works for local dev and `drizzle-kit` commands. If the Supabase-Vercel integration is connected instead, its `POSTGRES_URL` is used automatically and this can be left unset on Vercel |
-| `JWT_SECRET` | Session-cookie signing secret |
-| `MANUS_EMAIL_AUTOMATION_URL` | Email automation API endpoint |
-| `MANUS_EMAIL_AUTOMATION_KEY` | Optional server-side email automation credential |
-| `BOOTSTRAP_ADMIN_TOKEN` | Optional first-administrator setup token |
-| `BUILT_IN_FORGE_API_URL` | Managed platform API URL when required by integrations |
-| `BUILT_IN_FORGE_API_KEY` | Managed platform API credential |
+| `DATABASE_URL` | PostgreSQL / Supabase connection string (use Transaction Pooler port `6543` on serverless; direct `5432` or pooler works for migrations) |
+| `POSTGRES_URL` | Automatic connection string fallback provided by the Vercel–Supabase integration |
+| `ALLOW_MEMORY_DB` | Non-production only (`true` enables ephemeral in-memory store with seeded cohorts when no DB URL is configured; ignored when `NODE_ENV=production`) |
+| `JWT_SECRET` | Session cookie signing secret (`>= 16` chars required in production) |
+| `BOOTSTRAP_ADMIN_TOKEN` | Optional private setup token (`>= 16` chars) required to create the first administrator |
+| `PUBLIC_APP_URL` | Canonical public origin (used for SEO metadata, sitemaps, and email links) |
+| `NEXT_PUBLIC_APP_URL` | Client-accessible canonical URL fallback |
+| `CRON_SECRET` | Bearer secret (`>= 16` chars) authorizing `/api/cron/reminders` |
+| `JOB_RUNNER_SECRET` | Shared job-runner secret (`>= 16` chars) validated in `server/_core/jobAuth.ts`; reserved for Phase 8 `/api/jobs/process-outbox` |
+| `BREVO_API_KEY` | Server-side Brevo REST API key for transactional and scheduled emails |
+| `SUPABASE_URL` | Supabase project URL for Storage REST uploads (`email-media` bucket) |
+| `SUPABASE_SERVICE_ROLE_KEY` | Server-only Supabase service-role credential for Storage uploads |
 
-The email automation API key can also be configured from the protected admin email setup screen, where it is encrypted before database storage.
+---
 
-## Development
-
-Install dependencies and start the development server:
-
-```bash
-pnpm install
-pnpm dev
-```
-
-Run validation:
+## Local Development & Verification
 
 ```bash
-pnpm check
-pnpm test
-pnpm build
+npm install
+npm run dev
 ```
 
-## Database
-
-The project uses Drizzle ORM with Postgres, targeting Supabase. Schema changes belong in `drizzle/schema.ts`; generate and apply migrations with:
+Validation commands:
 
 ```bash
-pnpm drizzle-kit generate
-pnpm drizzle-kit migrate
+npm run check   # Type-check app and test suites
+npm run lint    # ESLint checks
+npm test        # Vitest unit & domain suite
+npm run build   # Production Next.js build
 ```
 
-(equivalent to `pnpm db:push`). Review migration SQL before applying it to the configured database.
+---
 
-For a brand-new Supabase project, `supabase/schema.sql` is a ready-to-run alternative: paste it into the Supabase SQL Editor to create every table in one step, without needing `drizzle-kit` or a local Node setup first. Use one path or the other, not both, against the same database — see the comment at the top of that file.
+## Database & Shared Supabase Caution
 
-## Deploying to Vercel + Supabase
+Schema definitions currently live in `drizzle/schema.ts` with SQL migrations under `drizzle/` and baseline DDL in `supabase/`.
 
-1. **Create the Supabase project**, then either:
-   - connect the official **Supabase-Vercel integration** (Supabase dashboard → *Settings → Integrations*) and point it at this Vercel project — it syncs a `POSTGRES_URL` env var automatically, which the app reads as a fallback for `DATABASE_URL`, or
-   - from *Project Settings → Database → Connection string*, copy the **Transaction pooler** URI (port `6543`) and set it as `DATABASE_URL` yourself.
-2. **Create the schema**: run `supabase/schema.sql` in the Supabase SQL Editor (or `pnpm drizzle-kit generate && pnpm drizzle-kit migrate` locally against the pooler/direct URL).
-3. **Import the repo into Vercel** (New Project → your Git repo). It's a plain Node/Vite project (`vercel.json` sets `buildCommand`/`outputDirectory` and routes `/api/*` to `api/index.ts`), so no framework preset is needed.
-4. **Set environment variables** in the Vercel project (`Settings → Environment Variables`): `DATABASE_URL`, `JWT_SECRET`, and the other variables from the table above as needed. Skip `BOOTSTRAP_ADMIN_TOKEN` unless you want to require a setup token.
-5. **Deploy.** Then visit `/auth` on the deployed URL to create the first administrator — this only works once, while the `users` table is empty.
+```bash
+npm run db:push   # Runs drizzle-kit generate && drizzle-kit migrate
+```
 
-The repo ships a `.npmrc` with `node-linker=hoisted`, which makes pnpm lay out `node_modules` flat instead of its default symlinked structure. Vercel's function bundler traces dependencies more reliably against a flat layout — without it, some packages can fail to resolve at runtime even though the build succeeds. Keep this file if you regenerate `pnpm-lock.yaml`.
+> **Important — Shared Supabase Database Isolation:**  
+> This application shares a Supabase PostgreSQL project/database across the wider Aurelith ecosystem. When executing Phase 4–6 database changes (per `architecture-implementation.md`), **do not** run unprefixed/unscoped table creation or `drizzle-kit push` against the default `public` schema without isolating I&I objects (either via a dedicated PostgreSQL schema such as `ii.*` with `schemaFilter` in `drizzle.config.ts`, or strict `ii_` prefixes across all tables, enums, indexes, and RLS helper functions) to avoid colliding with or dropping sibling tables.
 
-Never place passwords, API keys, OAuth secrets, or database credentials in source files, client bundles, screenshots, or committed environment files.
+---
+
+## Deploying to Vercel
+
+1. **Provision Supabase:** Obtain your Supabase Transaction Pooler URI (`DATABASE_URL`) or connect the Vercel–Supabase integration (`POSTGRES_URL`).
+2. **Apply Database Schema:** Review and apply migrations to your target schema cleanly before deployment.
+3. **Configure Vercel:** The repository includes `vercel.json` targeting the `nextjs` framework (`npm install` / `npm run build`). Set all required environment variables from the table above (including `PUBLIC_APP_URL`, `JWT_SECRET`, `BREVO_API_KEY`, and `CRON_SECRET`).
+4. **Initialize First Admin:** Deploy and visit `/auth` while `users` is empty to create the initial Super Administrator account.

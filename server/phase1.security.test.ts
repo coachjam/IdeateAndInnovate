@@ -12,6 +12,7 @@ import {
   validateAdminInviteToken,
 } from "./db.js";
 import { sanitizeEmailHtml } from "./htmlSanitize.js";
+import { authorizeSecretRequest, isSecretConfigured } from "./_core/jobAuth.js";
 import { GET as trpcGet, POST as trpcPost } from "../app/api/trpc/[trpc]/route.js";
 import { POST as bootstrapPost } from "../app/api/auth/local/bootstrap/route.js";
 import { POST as signinPost } from "../app/api/auth/local/signin/route.js";
@@ -37,6 +38,7 @@ describe("Phase 1 security, database mode, and native Next.js API contracts", ()
       POSTGRES_URL: "",
       JWT_SECRET: "phase1-test-jwt-secret-with-plenty-of-entropy",
     };
+    delete process.env.BOOTSTRAP_ADMIN_TOKEN;
     resetMockStoreForTests();
   });
 
@@ -287,14 +289,88 @@ describe("Phase 1 security, database mode, and native Next.js API contracts", ()
       expect(regRes.status).toBe(200);
     });
 
-    it("enforces CRON_SECRET with timing-safe verification on /api/cron/reminders", async () => {
+    it("enforces BOOTSTRAP_ADMIN_TOKEN when configured and fails closed if misconfigured short", async () => {
+      const origin = "https://app.example.com";
+
+      process.env.BOOTSTRAP_ADMIN_TOKEN = "too-short";
+      const misconfiguredRes = await bootstrapPost(
+        new Request(`${origin}/api/auth/local/bootstrap`, {
+          method: "POST",
+          headers: { "content-type": "application/json", origin },
+          body: JSON.stringify({
+            name: "First Admin",
+            email: "first@example.com",
+            password: "SuperStrongPassword123!",
+            setupToken: "too-short",
+          }),
+        }),
+      );
+      expect(misconfiguredRes.status).toBe(503);
+
+      process.env.BOOTSTRAP_ADMIN_TOKEN = "valid-bootstrap-token-with-plenty-of-entropy";
+      const missingTokenRes = await bootstrapPost(
+        new Request(`${origin}/api/auth/local/bootstrap`, {
+          method: "POST",
+          headers: { "content-type": "application/json", origin },
+          body: JSON.stringify({
+            name: "First Admin",
+            email: "first@example.com",
+            password: "SuperStrongPassword123!",
+          }),
+        }),
+      );
+      expect(missingTokenRes.status).toBe(403);
+
+      const wrongTokenRes = await bootstrapPost(
+        new Request(`${origin}/api/auth/local/bootstrap`, {
+          method: "POST",
+          headers: { "content-type": "application/json", origin },
+          body: JSON.stringify({
+            name: "First Admin",
+            email: "first@example.com",
+            password: "SuperStrongPassword123!",
+            setupToken: "wrong-bootstrap-token-1234567890",
+          }),
+        }),
+      );
+      expect(wrongTokenRes.status).toBe(403);
+
+      const validRes = await bootstrapPost(
+        new Request(`${origin}/api/auth/local/bootstrap`, {
+          method: "POST",
+          headers: { "content-type": "application/json", origin, "x-forwarded-proto": "https" },
+          body: JSON.stringify({
+            name: "First Admin",
+            email: "first@example.com",
+            password: "SuperStrongPassword123!",
+            setupToken: "valid-bootstrap-token-with-plenty-of-entropy",
+          }),
+        }),
+      );
+      expect(validRes.status).toBe(200);
+      expect(extractSessionCookie(validRes.headers.get("set-cookie"))).toContain(`${COOKIE_NAME}=`);
+    });
+
+    it("enforces CRON_SECRET with timing-safe verification and rejects weak configs on /api/cron/reminders", async () => {
       delete process.env.CRON_SECRET;
       const missingRes = await cronGet(
         new Request("https://app.example.com/api/cron/reminders"),
       );
       expect(missingRes.status).toBe(503);
+      expect(isSecretConfigured("CRON_SECRET")).toBe(false);
+
+      process.env.CRON_SECRET = "too-short";
+      const weakRes = await cronGet(
+        new Request("https://app.example.com/api/cron/reminders", {
+          headers: { authorization: "Bearer too-short" },
+        }),
+      );
+      expect(weakRes.status).toBe(503);
+      expect(isSecretConfigured("CRON_SECRET")).toBe(false);
 
       process.env.CRON_SECRET = "cron-secret-value-123";
+      expect(isSecretConfigured("CRON_SECRET")).toBe(true);
+
       const badRes = await cronGet(
         new Request("https://app.example.com/api/cron/reminders", {
           headers: { authorization: "Bearer wrong-secret" },
@@ -302,13 +378,47 @@ describe("Phase 1 security, database mode, and native Next.js API contracts", ()
       );
       expect(badRes.status).toBe(401);
 
-      const okRes = await cronGet(
+      const okHeaderRes = await cronGet(
         new Request("https://app.example.com/api/cron/reminders", {
           headers: { authorization: "Bearer cron-secret-value-123" },
         }),
       );
-      expect(okRes.status).toBe(200);
-      expect(await okRes.json()).toMatchObject({ ok: true });
+      expect(okHeaderRes.status).toBe(200);
+      expect(await okHeaderRes.json()).toMatchObject({ ok: true });
+
+      const okQueryRes = await cronGet(
+        new Request("https://app.example.com/api/cron/reminders?key=cron-secret-value-123"),
+      );
+      expect(okQueryRes.status).toBe(200);
+    });
+
+    it("validates JOB_RUNNER_SECRET via authorizeSecretRequest without query-key exposure by default", () => {
+      delete process.env.JOB_RUNNER_SECRET;
+      expect(
+        authorizeSecretRequest(new Request("https://app.example.com/api/jobs/process-outbox"), "JOB_RUNNER_SECRET"),
+      ).toMatchObject({ authorized: false, status: 503 });
+
+      process.env.JOB_RUNNER_SECRET = "short";
+      expect(
+        authorizeSecretRequest(new Request("https://app.example.com/api/jobs/process-outbox"), "JOB_RUNNER_SECRET"),
+      ).toMatchObject({ authorized: false, status: 503 });
+
+      process.env.JOB_RUNNER_SECRET = "job-runner-secret-with-plenty-of-entropy";
+      expect(
+        authorizeSecretRequest(
+          new Request("https://app.example.com/api/jobs/process-outbox?key=job-runner-secret-with-plenty-of-entropy"),
+          "JOB_RUNNER_SECRET",
+        ),
+      ).toMatchObject({ authorized: false, status: 401 });
+
+      expect(
+        authorizeSecretRequest(
+          new Request("https://app.example.com/api/jobs/process-outbox", {
+            headers: { authorization: "Bearer job-runner-secret-with-plenty-of-entropy" },
+          }),
+          "JOB_RUNNER_SECRET",
+        ),
+      ).toEqual({ authorized: true });
     });
   });
 });

@@ -1,47 +1,19 @@
-import crypto from "node:crypto";
 import { NextResponse } from "next/server";
+import { authorizeSecretRequest } from "@server/_core/jobAuth";
 import { runScheduledEmails } from "@server/scheduledRunner";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
-function isAuthorizedCronRequest(request: Request, secret: string): boolean {
-  const expected = Buffer.from(`Bearer ${secret}`);
-  const authHeader = request.headers.get("authorization") ?? "";
-  let queryCandidate = "";
-  try {
-    const keyParam = new URL(request.url).searchParams.get("key");
-    if (keyParam) {
-      queryCandidate = `Bearer ${keyParam}`;
-    }
-  } catch {
-    // ignore malformed URL
-  }
-
-  const candidates = [authHeader, queryCandidate]
-    .filter(Boolean)
-    .map(value => Buffer.from(value));
-
-  return candidates.some(
-    candidate =>
-      candidate.length === expected.length &&
-      crypto.timingSafeEqual(candidate, expected),
-  );
-}
-
 async function handleCron(request: Request) {
-  const secret = process.env.CRON_SECRET;
-  if (!secret) {
-    return NextResponse.json(
-      { ok: false, error: "CRON_SECRET is not configured." },
-      { status: 503, headers: { "Cache-Control": "no-store" } },
-    );
-  }
+  const auth = authorizeSecretRequest(request, "CRON_SECRET", {
+    allowQueryKey: true,
+  });
 
-  if (!isAuthorizedCronRequest(request, secret)) {
+  if (!auth.authorized) {
     return NextResponse.json(
-      { ok: false, error: "Unauthorized" },
-      { status: 401, headers: { "Cache-Control": "no-store" } },
+      { ok: false, error: auth.error },
+      { status: auth.status, headers: { "Cache-Control": "no-store" } },
     );
   }
 

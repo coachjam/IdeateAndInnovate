@@ -21,10 +21,12 @@ const INVALID_INVITE_MESSAGE: Record<Exclude<InviteValidationState, { valid: tru
 
 export default function AuthForm({
   bootstrapAvailable,
+  bootstrapTokenRequired = false,
   inviteToken,
   inviteValidation,
 }: {
   bootstrapAvailable: boolean;
+  bootstrapTokenRequired?: boolean;
   inviteToken?: string;
   inviteValidation?: InviteValidationState;
 }) {
@@ -121,8 +123,18 @@ export default function AuthForm({
             </label>
             {isBootstrap && (
               <label className="ii-text-muted text-sm font-medium">
-                Bootstrap setup token <span className="ii-text-subtle font-normal">(only if configured)</span>
-                <Input value={setupToken} onChange={e => setSetupToken(e.target.value)} className="ii-input mt-2" />
+                Bootstrap setup token{" "}
+                <span className="ii-text-subtle font-normal">
+                  {bootstrapTokenRequired ? "(required)" : "(optional — if configured)"}
+                </span>
+                <Input
+                  type="password"
+                  autoComplete="off"
+                  value={setupToken}
+                  onChange={e => setSetupToken(e.target.value)}
+                  required={bootstrapTokenRequired}
+                  className="ii-input mt-2"
+                />
               </label>
             )}
             {error && <p className="ii-status-danger rounded-lg border p-3 text-sm">{error}</p>}

@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { ArrowRight, ExternalLink, Sparkles } from "lucide-react";
+import { ArrowRight, ExternalLink } from "lucide-react";
 import Link from "next/link";
 import { ProgramCard } from "@/components/programs/ProgramCard";
 import { ShareSiteButton } from "@/components/programs/ShareSiteButton";
@@ -46,9 +46,6 @@ export default async function HomePage() {
   return (
     <PageShell>
       <section className="mx-auto flex min-h-[70vh] max-w-3xl flex-col items-center justify-center py-14 text-center">
-        <div className="ii-pill-badge mb-5 inline-flex items-center gap-2 rounded-full px-3.5 py-1.5 text-xs font-medium">
-          <Sparkles className="ii-text-accent h-3.5 w-3.5" /> Learn. Create. Build.
-        </div>
         {settings.heroHeadline ? (
           <h1 className="ii-heading font-display text-4xl font-semibold leading-[1.05] tracking-tight sm:text-6xl">
             {settings.heroHeadline}

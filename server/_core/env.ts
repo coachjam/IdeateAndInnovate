@@ -7,16 +7,16 @@ const fallbackAppUrl =
 
 export const ENV = {
   appId: "local",
-  cookieSecret: process.env.JWT_SECRET ?? "",
+  jwtSecret: (process.env.JWT_SECRET ?? "").trim(),
+  bootstrapAdminToken: (process.env.BOOTSTRAP_ADMIN_TOKEN ?? "").trim(),
+  cronSecret: (process.env.CRON_SECRET ?? "").trim(),
+  jobRunnerSecret: (process.env.JOB_RUNNER_SECRET ?? "").trim(),
   databaseUrl: process.env.DATABASE_URL ?? "",
   postgresUrl: process.env.POSTGRES_URL ?? "",
-  ownerOpenId: process.env.OWNER_OPEN_ID ?? "",
   isProduction: process.env.NODE_ENV === "production",
   allowMemoryDb: process.env.NODE_ENV !== "production" && process.env.ALLOW_MEMORY_DB === "true",
   forgeApiUrl: process.env.BUILT_IN_FORGE_API_URL ?? "",
   forgeApiKey: process.env.BUILT_IN_FORGE_API_KEY ?? "",
-  firebaseProjectId: process.env.FIREBASE_PROJECT_ID ?? "",
-  firebaseApiKey: process.env.FIREBASE_API_KEY ?? "",
   brevoApiKey: process.env.BREVO_API_KEY ?? "",
   publicAppUrl: (process.env.PUBLIC_APP_URL || process.env.NEXT_PUBLIC_APP_URL || fallbackAppUrl).replace(/\/+$/, ""),
 };
