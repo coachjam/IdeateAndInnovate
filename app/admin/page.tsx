@@ -3,6 +3,7 @@ import { AdminAccessGate } from "@/components/admin/AdminAccessGate";
 import Admin from "@/pages/Admin";
 import { getServerSessionUser } from "@server/auth/session";
 import { SITE_NAME } from "@server/seo";
+import { getCurrentAdminContext } from "@src/shared/auth/session";
 
 export const dynamic = "force-dynamic";
 
@@ -13,10 +14,23 @@ export const metadata: Metadata = {
 };
 
 export default async function AdminPage() {
-  const user = await getServerSessionUser();
-  if (!user || user.role !== "admin") {
+  const [user, adminContext] = await Promise.all([
+    getServerSessionUser(),
+    getCurrentAdminContext(),
+  ]);
+
+  if (adminContext && adminContext.status !== "active") {
+    return <AdminAccessGate suspended />;
+  }
+
+  if (!adminContext && (!user || user.role !== "admin")) {
     return <AdminAccessGate signedInNonAdmin={Boolean(user)} />;
   }
 
-  return <Admin initialUser={user} />;
+  return (
+    <Admin
+      initialUser={user}
+      initialAdminContext={adminContext}
+    />
+  );
 }

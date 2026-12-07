@@ -5,6 +5,7 @@
     "app/**/*",
     "server/**/*",
     "shared/**/*",
+    "src/**/*",
     "drizzle/**/*"
   ],
   "exclude": ["node_modules", "build", "dist", ".next"]

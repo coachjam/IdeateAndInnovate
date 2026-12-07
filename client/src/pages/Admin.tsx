@@ -2,14 +2,18 @@
 
 import { trpc } from "@/lib/trpc";
 import {
+  Award,
   BarChart3,
   Bell,
   BellRing,
   CalendarDays,
+  Camera,
   Check,
   Clipboard,
+  FileClock,
   FileText,
   Globe,
+  ImageIcon,
   Inbox,
   KeyRound,
   LayoutDashboard,
@@ -20,6 +24,7 @@ import {
   Menu,
   Mic,
   PanelLeft,
+  QrCode,
   RefreshCw,
   Settings,
   ShieldCheck,
@@ -32,10 +37,18 @@ import {
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
+import {
+  hasAnyPermission,
+  PERMISSIONS,
+  type AdminSessionContext,
+  type PermissionKey,
+} from "@modules/administration/permissions";
 import { BrandLogo } from "@/components/BrandLogo";
 import { AdminAccessGate } from "@/components/admin/AdminAccessGate";
 import { ThemeToggle } from "@/components/ThemeToggle";
+import AuditRecordsAdmin from "./admin/AuditRecordsAdmin";
 import InboxAdmin from "./admin/InboxAdmin";
+import RbacAdmin from "./admin/RbacAdmin";
 import RemindersAdmin from "./admin/RemindersAdmin";
 import ProgramOverview from "./admin/ProgramOverview";
 import { downloadCsv, registrationsCsv } from "@/lib/csv";
@@ -46,9 +59,38 @@ import { MailComposer } from "../components/mail-composer/MailComposer";
 import { renderTemplatePreview } from "../components/mail-composer/email";
 import { ComposerPopup, EMAIL_BRANDING, useAdminMailServices } from "../components/mail-composer/useAdminMail";
 
-export default function Admin({ initialUser }: { initialUser?: any }) {
+export default function Admin({
+  initialUser,
+  initialAdminContext,
+}: {
+  initialUser?: any;
+  initialAdminContext?: AdminSessionContext | null;
+}) {
   const { user, loading, logout } = useAdminAuth(initialUser);
+  const [adminContext, setAdminContext] = useState<AdminSessionContext | null>(
+    initialAdminContext ?? null,
+  );
   const [tab, setTab] = useState("dashboard");
+
+  useEffect(() => {
+    if (initialAdminContext) {
+      setAdminContext(initialAdminContext);
+      return;
+    }
+    if (!user || user.role !== "admin") return;
+    let active = true;
+    fetch("/api/admin/rbac", { credentials: "include" })
+      .then(res => (res.ok ? res.json() : null))
+      .then(payload => {
+        if (active && payload?.ok && payload.me) {
+          setAdminContext(payload.me);
+        }
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, [initialAdminContext, user]);
 
   if (loading) {
     return (
@@ -58,11 +100,23 @@ export default function Admin({ initialUser }: { initialUser?: any }) {
     );
   }
 
-  if (!user || user.role !== "admin") {
+  if (adminContext && adminContext.status !== "active") {
+    return <AdminAccessGate suspended />;
+  }
+
+  if (!adminContext && (!user || user.role !== "admin")) {
     return <AdminAccessGate signedInNonAdmin={Boolean(user)} />;
   }
 
-  return <AdminShell tab={tab} setTab={setTab} user={user} logout={logout} />;
+  return (
+    <AdminShell
+      tab={tab}
+      setTab={setTab}
+      user={user || { name: adminContext?.fullName, email: adminContext?.email }}
+      adminContext={adminContext}
+      logout={logout}
+    />
+  );
 }
 
 function useAdminAuth(initialUser?: any) {
@@ -100,7 +154,45 @@ async function showRegistrationNotification(notification: any) {
   }
 }
 
-function AdminShell({ tab, setTab, user, logout }: { tab: string; setTab: (x: string) => void; user: any; logout: () => void }) {
+type AdminNavItem = {
+  id: string;
+  label: string;
+  icon: any;
+  requiredPermissions?: PermissionKey[];
+};
+
+const ADMIN_NAV_ITEMS: AdminNavItem[] = [
+  { id: "dashboard", label: "Dashboard", icon: LayoutDashboard, requiredPermissions: [PERMISSIONS.COHORTS_READ] },
+  { id: "requests", label: "Registrations", icon: Users, requiredPermissions: [PERMISSIONS.REGISTRATIONS_READ] },
+  { id: "programs", label: "Cohorts", icon: CalendarDays, requiredPermissions: [PERMISSIONS.COHORTS_READ] },
+  { id: "attendance", label: "Attendance", icon: QrCode, requiredPermissions: [PERMISSIONS.ATTENDANCE_READ] },
+  { id: "dp-studio", label: "DP studio", icon: Camera, requiredPermissions: [PERMISSIONS.DP_MANAGE] },
+  { id: "certificates", label: "Certificates", icon: Award, requiredPermissions: [PERMISSIONS.CERTIFICATES_READ] },
+  { id: "speakers", label: "People & speakers", icon: Mic, requiredPermissions: [PERMISSIONS.PEOPLE_MANAGE] },
+  { id: "gallery", label: "Gallery", icon: ImageIcon, requiredPermissions: [PERMISSIONS.GALLERY_MANAGE] },
+  { id: "site", label: "Site & links", icon: Globe, requiredPermissions: [PERMISSIONS.CONTENT_MANAGE] },
+  { id: "inbox", label: "Inbox & partners", icon: Inbox, requiredPermissions: [PERMISSIONS.PARTNERSHIPS_READ, PERMISSIONS.CONTENT_MANAGE] },
+  { id: "email", label: "Communications", icon: Mail, requiredPermissions: [PERMISSIONS.COMMUNICATIONS_SEND] },
+  { id: "admins", label: "Manage admins", icon: ShieldCheck, requiredPermissions: [PERMISSIONS.ADMINS_MANAGE] },
+  { id: "invites", label: "Legacy invites", icon: Link2, requiredPermissions: [PERMISSIONS.ADMINS_MANAGE] },
+  { id: "audit", label: "Audit records", icon: FileClock, requiredPermissions: [PERMISSIONS.AUDIT_READ] },
+  { id: "notifications", label: "Notifications", icon: Bell },
+  { id: "account", label: "Account", icon: UserCog },
+];
+
+function AdminShell({
+  tab,
+  setTab,
+  user,
+  adminContext,
+  logout,
+}: {
+  tab: string;
+  setTab: (x: string) => void;
+  user: any;
+  adminContext: AdminSessionContext | null;
+  logout: () => void;
+}) {
   const [mobileOpen, setMobileOpen] = useState(false);
   const [collapsed, setCollapsed] = useState(() => typeof window !== "undefined" && localStorage.getItem("admin-sidebar-collapsed") === "true");
   const notifications = trpc.admin.notifications.useQuery(undefined, { refetchInterval: 15000 });
@@ -144,23 +236,20 @@ function AdminShell({ tab, setTab, user, logout }: { tab: string; setTab: (x: st
     }
   }, []);
 
-  const items = [
-    { id: "dashboard", label: "Dashboard", icon: LayoutDashboard },
-    { id: "requests", label: "Requests", icon: Users },
-    { id: "programs", label: "Cohorts", icon: CalendarDays },
-    { id: "speakers", label: "Speakers", icon: Mic },
-    { id: "site", label: "Site & links", icon: Globe },
-    { id: "inbox", label: "Inbox", icon: Inbox },
-    { id: "admins", label: "Manage admins", icon: ShieldCheck },
-    { id: "email", label: "Email", icon: Mail },
-    { id: "invites", label: "Admin invites", icon: Link2 },
-    { id: "notifications", label: "Notifications", icon: Bell },
-    { id: "account", label: "Account", icon: UserCog },
-  ];
+  const items = adminContext
+    ? ADMIN_NAV_ITEMS.filter(
+        item =>
+          !item.requiredPermissions ||
+          hasAnyPermission(adminContext.permissions, item.requiredPermissions),
+      )
+    : ADMIN_NAV_ITEMS;
+
+  const activeTab = items.some(item => item.id === tab) ? tab : (items[0]?.id ?? "account");
+  const primaryRoleName = adminContext?.roles[0]?.name || "Administrator";
 
   return (
     <div className="ii-page-shell min-h-screen">
-      <aside className={`ii-sidebar-surface fixed inset-y-0 left-0 z-30 flex flex-col overflow-hidden border-r backdrop-blur-xl transition-all duration-200 lg:translate-x-0 ${collapsed ? "w-16 p-3" : "w-72 p-5"} ${mobileOpen ? "translate-x-0" : "-translate-x-full"}`}>
+      <aside className={`ii-sidebar-surface fixed inset-y-0 left-0 z-30 flex flex-col overflow-hidden border-r backdrop-blur-xl transition-all duration-200 lg:translate-x-0 ${collapsed ? "w-16 p-2.5" : "w-72 p-5"} ${mobileOpen ? "translate-x-0" : "-translate-x-full"}`}>
         <div className={`flex shrink-0 items-center ${collapsed ? "justify-center border-b-0 pb-0" : "ii-border gap-3 border-b pb-6"}`}>
           <div className="ii-border h-10 w-10 shrink-0 overflow-hidden rounded-xl border">
             <BrandLogo className="h-full w-full" alt="IDEATE & INNOVATE" />
@@ -177,42 +266,55 @@ function AdminShell({ tab, setTab, user, logout }: { tab: string; setTab: (x: st
             onClick={() => setCollapsed(value => !value)}
             aria-label={collapsed ? "Expand navigation" : "Collapse navigation"}
             aria-expanded={!collapsed}
+            title={collapsed ? "Expand navigation" : "Collapse navigation"}
             className={`ii-text-muted flex w-full items-center rounded-xl p-3 text-sm transition hover:bg-[var(--ii-surface-subtle)] hover:text-[var(--ii-ink)] ${collapsed ? "justify-center" : "gap-3"}`}
           >
-            <PanelLeft className="h-4 w-4" />
+            <PanelLeft className="h-4 w-4 shrink-0" />
             {!collapsed && <span>Collapse</span>}
           </button>
           {collapsed && (
-            <div className="ii-border absolute left-12 top-0 z-50 hidden w-52 rounded-xl border bg-[var(--popover)] p-2 shadow-2xl group-hover/collapse:block">
+            <div className="ii-border absolute left-12 top-0 z-50 hidden w-56 rounded-xl border bg-[var(--popover)] p-2 shadow-2xl group-hover/collapse:block">
               {items.map(item => (
                 <button
                   key={item.id}
                   onClick={() => { setTab(item.id); setMobileOpen(false); }}
-                  className={`flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-left text-sm font-medium transition ${tab === item.id ? "ii-btn-primary" : "ii-text-muted hover:bg-[var(--ii-surface-subtle)] hover:text-[var(--ii-ink)]"}`}
+                  className={`flex w-full items-center gap-3 rounded-lg px-3 py-2 text-left text-xs font-medium transition ${activeTab === item.id ? "ii-btn-primary" : "ii-text-muted hover:bg-[var(--ii-surface-subtle)] hover:text-[var(--ii-ink)]"}`}
                 >
-                  <item.icon className="h-4 w-4" />
-                  {item.label}
+                  <item.icon className="h-4 w-4 shrink-0" />
+                  <span className="truncate">{item.label}</span>
                 </button>
               ))}
             </div>
           )}
         </div>
-        <nav className={`mt-4 min-h-0 flex-1 space-y-1.5 overflow-y-auto pr-1 ${collapsed ? "hidden" : ""}`}>
+        <nav className="mt-4 min-h-0 flex-1 space-y-1.5 overflow-y-auto pr-0.5">
           {items.map(item => (
             <button
               key={item.id}
               onClick={() => { setTab(item.id); setMobileOpen(false); }}
-              className={`flex w-full items-center gap-3 rounded-xl px-4 py-2.5 text-left text-sm font-medium transition ${tab === item.id ? "ii-btn-primary" : "ii-text-muted hover:bg-[var(--ii-surface-subtle)] hover:text-[var(--ii-ink)]"}`}
+              title={item.label}
+              aria-label={item.label}
+              className={`flex w-full items-center rounded-xl py-2.5 text-left text-sm font-medium transition ${collapsed ? "justify-center px-2" : "gap-3 px-4"} ${activeTab === item.id ? "ii-btn-primary" : "ii-text-muted hover:bg-[var(--ii-surface-subtle)] hover:text-[var(--ii-ink)]"}`}
             >
-              <item.icon className="h-4 w-4" />
-              {item.label}
+              <item.icon className="h-4 w-4 shrink-0" />
+              {!collapsed && <span className="truncate">{item.label}</span>}
             </button>
           ))}
         </nav>
-        {!collapsed && (
+        {collapsed ? (
+          <button
+            onClick={logout}
+            title="Sign out"
+            aria-label="Sign out"
+            className="ii-text-muted mt-3 flex shrink-0 items-center justify-center rounded-xl p-2.5 transition hover:bg-[var(--ii-surface-subtle)] hover:text-[var(--ii-ink)]"
+          >
+            <LogOut className="h-4 w-4" />
+          </button>
+        ) : (
           <div className="ii-surface-subtle ii-border mt-4 shrink-0 rounded-2xl border p-4">
             <div className="ii-text-subtle text-xs">Signed in as</div>
-            <div className="ii-text mt-1 truncate text-sm font-medium">{user.name || user.email || "Administrator"}</div>
+            <div className="ii-text mt-1 truncate text-sm font-medium">{user?.name || user?.email || "Administrator"}</div>
+            <div className="ii-text-accent mt-1 truncate text-[11px] font-medium">{primaryRoleName}</div>
             <button onClick={logout} className="ii-text-muted mt-3 flex items-center gap-2 text-xs transition hover:text-[var(--ii-ink)]">
               <LogOut className="h-3.5 w-3.5" /> Sign out
             </button>
@@ -225,28 +327,85 @@ function AdminShell({ tab, setTab, user, logout }: { tab: string; setTab: (x: st
             <Menu className="h-5 w-5" />
           </button>
           <div className="ii-text-subtle hidden text-sm lg:block">
-            Operations / <span className="ii-text font-medium">{items.find(x => x.id === tab)?.label}</span>
+            Operations / <span className="ii-text font-medium">{items.find(x => x.id === activeTab)?.label}</span>
           </div>
           <div className="flex items-center gap-3">
+            <span className="ii-border ii-surface-subtle ii-text-muted hidden rounded-md border px-2.5 py-1 text-xs font-medium sm:inline-block">
+              {primaryRoleName}
+            </span>
             <ThemeToggle />
-            <div className="ii-text-muted hidden items-center gap-2 text-xs sm:flex">
-              <span className="h-2 w-2 rounded-full bg-emerald-500" /> System ready
-            </div>
           </div>
         </header>
         <main className="mx-auto max-w-7xl p-4 sm:p-8">
-          {tab === "dashboard" && <><Dashboard /><ProgramOverview /></>}
-          {tab === "programs" && <ProgramsAdmin />}
-          {tab === "speakers" && <SpeakersAdmin />}
-          {tab === "site" && <SiteAdmin />}
-          {tab === "inbox" && <InboxAdmin />}
-          {tab === "requests" && <Requests />}
-          {tab === "admins" && <Admins />}
-          {tab === "email" && <EmailSettings />}
-          {tab === "invites" && <Invites />}
-          {tab === "notifications" && <StandaloneNotifications />}
-          {tab === "account" && <AccountSettings user={user} />}
+          {activeTab === "dashboard" && <><Dashboard /><ProgramOverview /></>}
+          {activeTab === "programs" && <ProgramsAdmin />}
+          {activeTab === "speakers" && <SpeakersAdmin />}
+          {activeTab === "site" && <SiteAdmin />}
+          {activeTab === "inbox" && <InboxAdmin />}
+          {activeTab === "requests" && <Requests />}
+          {activeTab === "admins" && <Admins actor={adminContext} />}
+          {activeTab === "email" && <EmailSettings />}
+          {activeTab === "invites" && <Invites />}
+          {activeTab === "audit" && <AuditRecordsAdmin />}
+          {activeTab === "attendance" && (
+            <ScopedModuleRoadmap
+              icon={QrCode}
+              eyebrow="Phase 4 module"
+              title="Attendance & session verification"
+              description="Live cohort session check-in codes, attendance search, and manual supervisor overrides."
+            />
+          )}
+          {activeTab === "dp-studio" && (
+            <ScopedModuleRoadmap
+              icon={Camera}
+              eyebrow="Phase 4 module"
+              title="Cohort DP Studio"
+              description="Configure cohort attendee display-picture templates, safe photo crop zones, and typography rules."
+            />
+          )}
+          {activeTab === "certificates" && (
+            <ScopedModuleRoadmap
+              icon={Award}
+              eyebrow="Phase 5 module"
+              title="Certificate Studio & Issuance"
+              description="Design certificate templates, issue attendance-eligible credentials, and manage verification revocations."
+            />
+          )}
+          {activeTab === "gallery" && (
+            <ScopedModuleRoadmap
+              icon={ImageIcon}
+              eyebrow="Phase 8 module"
+              title="Cohort media gallery"
+              description="Upload, caption, and sequence photography and highlights by cohort edition."
+            />
+          )}
+          {activeTab === "notifications" && <StandaloneNotifications />}
+          {activeTab === "account" && <AccountSettings user={user} />}
         </main>
+      </div>
+    </div>
+  );
+}
+
+function ScopedModuleRoadmap({
+  icon: Icon,
+  eyebrow,
+  title,
+  description,
+}: {
+  icon: any;
+  eyebrow: string;
+  title: string;
+  description: string;
+}) {
+  return (
+    <div>
+      <PageTitle icon={Icon} eyebrow={eyebrow} title={title} description={description} />
+      <div className="glass mt-8 rounded-2xl p-6">
+        <div className="ii-text-subtle text-xs uppercase tracking-wide">Access verified</div>
+        <p className="ii-text-muted mt-2 max-w-2xl text-sm leading-6">
+          Your administrator role grants permission to operate this module. Its domain tables and workflows are scheduled in the upcoming phase rollout and will mount directly inside this workspace.
+        </p>
       </div>
     </div>
   );
@@ -390,7 +549,7 @@ function Requests() {
                   <div className="ii-text-subtle mt-1 text-xs">{new Date(r.createdAt).toLocaleString()}</div>
                 </div>
                 <div className="min-w-0 text-sm">
-                  <span className="inline-block rounded-full border border-[#051E6A]/25 bg-white/80 px-2.5 py-1 text-xs font-medium text-[#020C32] dark:border-[#CEDAFF]/35 dark:bg-[#CEDAFF]/14 dark:text-[#F2F5FF]">
+                  <span className="inline-block rounded-md border border-[#051E6A]/25 bg-white/80 px-2.5 py-1 text-xs font-medium text-[#020C32] dark:border-[#CEDAFF]/35 dark:bg-[#CEDAFF]/14 dark:text-[#F2F5FF]">
                     {(r as any).programTitle ?? "—"}
                   </span>
                   {q.data.filter((x: any) => x.email === r.email && x.id !== r.id).length > 0 && (
@@ -515,7 +674,7 @@ function EmailSettings() {
           </button>
         ))}
       </div>
-      {feedback && <div className="ii-pill-badge mt-5 rounded-xl px-4 py-3 text-sm">{feedback}</div>}
+      {feedback && <div className="ii-status-info mt-5 rounded-xl border px-4 py-3 text-sm">{feedback}</div>}
       {section === "setup" && (
         <div className="mt-6 grid gap-6 xl:grid-cols-2">
           <Panel title="Sender settings" icon={<Settings className="ii-text-accent h-5 w-5" />}>
@@ -772,42 +931,48 @@ function Panel({ title, icon, children }: { title: string; icon: React.ReactNode
   );
 }
 
-function Admins() {
+function Admins({ actor }: { actor: AdminSessionContext | null }) {
   const q = trpc.admin.admins.useQuery();
   const [confirmDismiss, setConfirmDismiss] = useState<{ id: number; label: string } | null>(null);
   const dismiss = trpc.admin.dismissAdmin.useMutation({ onSuccess: () => { setConfirmDismiss(null); q.refetch(); } });
   return (
     <div>
-      <PageTitle icon={ShieldCheck} eyebrow="Access control" title="Manage administrators" description="Review active administrators and dismiss access when someone should no longer manage the platform." />
-      <div className="glass mt-8 overflow-x-auto rounded-2xl">
-        <div className="ii-surface-subtle ii-text-subtle grid min-w-[560px] grid-cols-[1.5fr_1.2fr_1fr_auto] gap-4 px-5 py-3 text-xs uppercase tracking-wide">
-          <span>Administrator</span><span>Sign-in</span><span>Last active</span><span>Action</span>
+      <PageTitle icon={ShieldCheck} eyebrow="Access control" title="Manage administrators" description="Review active administrators, govern RBAC role scopes, and manage access privileges." />
+      <RbacAdmin actor={actor} />
+      <div className="mt-10">
+        <div className="ii-text-subtle mb-3 text-xs font-semibold uppercase tracking-wide">
+          Legacy session accounts (transition bridge)
         </div>
-        {q.isLoading ? (
-          <Loading text="Loading administrators…" />
-        ) : !q.data?.length ? (
-          <div className="ii-text-subtle p-10 text-center text-sm">No administrators found.</div>
-        ) : (
-          <div className="ii-divide min-w-[560px] divide-y">
-            {q.data.map(admin => (
-              <div key={admin.id} className="grid grid-cols-[1.5fr_1.2fr_1fr_auto] items-center gap-4 px-5 py-4">
-                <div>
-                  <div className="ii-text font-medium">{admin.name || admin.email || "Administrator"}</div>
-                  <div className="ii-text-subtle text-xs">{admin.email}</div>
-                </div>
-                <div className="ii-text-muted text-sm">{admin.loginMethod || "Account"}</div>
-                <div className="ii-text-muted text-sm">{new Date(admin.lastSignedIn).toLocaleString()}</div>
-                <button
-                  onClick={() => setConfirmDismiss({ id: admin.id, label: admin.name || admin.email || "this administrator" })}
-                  disabled={dismiss.isPending}
-                  className="ii-status-danger rounded-lg border px-3 py-2 text-xs font-medium hover:opacity-90 disabled:opacity-50"
-                >
-                  Dismiss
-                </button>
-              </div>
-            ))}
+        <div className="glass overflow-x-auto rounded-2xl">
+          <div className="ii-surface-subtle ii-text-subtle grid min-w-[560px] grid-cols-[1.5fr_1.2fr_1fr_auto] gap-4 px-5 py-3 text-xs uppercase tracking-wide">
+            <span>Administrator</span><span>Sign-in</span><span>Last active</span><span>Action</span>
           </div>
-        )}
+          {q.isLoading ? (
+            <Loading text="Loading administrators…" />
+          ) : !q.data?.length ? (
+            <div className="ii-text-subtle p-10 text-center text-sm">No administrators found.</div>
+          ) : (
+            <div className="ii-divide min-w-[560px] divide-y">
+              {q.data.map(admin => (
+                <div key={admin.id} className="grid grid-cols-[1.5fr_1.2fr_1fr_auto] items-center gap-4 px-5 py-4">
+                  <div>
+                    <div className="ii-text font-medium">{admin.name || admin.email || "Administrator"}</div>
+                    <div className="ii-text-subtle text-xs">{admin.email}</div>
+                  </div>
+                  <div className="ii-text-muted text-sm">{admin.loginMethod || "Account"}</div>
+                  <div className="ii-text-muted text-sm">{new Date(admin.lastSignedIn).toLocaleString()}</div>
+                  <button
+                    onClick={() => setConfirmDismiss({ id: admin.id, label: admin.name || admin.email || "this administrator" })}
+                    disabled={dismiss.isPending}
+                    className="ii-status-danger rounded-lg border px-3 py-2 text-xs font-medium hover:opacity-90 disabled:opacity-50"
+                  >
+                    Dismiss
+                  </button>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
       </div>
       <ConfirmActionDialog
         open={Boolean(confirmDismiss)}

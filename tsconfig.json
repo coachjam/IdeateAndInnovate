@@ -23,7 +23,9 @@
     "paths": {
       "@/*": ["./client/src/*"],
       "@shared/*": ["./shared/*"],
-      "@server/*": ["./server/*"]
+      "@server/*": ["./server/*"],
+      "@modules/*": ["./src/modules/*"],
+      "@src/*": ["./src/*"]
     }
   },
   "include": [
@@ -32,6 +34,7 @@
     "client/src/**/*",
     "shared/**/*",
     "server/**/*",
+    "src/**/*",
     "next.config.ts",
     ".next/types/**/*.ts"
   ],
