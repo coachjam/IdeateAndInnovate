@@ -39,7 +39,7 @@ function ProgramList({ onEdit }: { onEdit: (id: number | "new") => void }) {
             <div key={p.id} className="glass flex flex-col gap-4 rounded-2xl p-5 sm:flex-row sm:items-center">
               <div className="min-w-0 flex-1">
                 <div className="flex flex-wrap items-center gap-2 text-[11px] font-semibold uppercase tracking-wide">
-                  <span className={`rounded-full border px-2.5 py-1 ${state === "Published" ? "ii-status-success" : state === "Draft" ? "border-[#051E6A]/25 bg-white/80 text-[#020C32] dark:border-[#CEDAFF]/35 dark:bg-[#CEDAFF]/14 dark:text-[#F2F5FF]" : "ii-status-neutral"}`}>{state}</span>
+                  <span className={`rounded-md border px-2.5 py-1 ${state === "Published" ? "ii-status-success" : state === "Draft" ? "border-[#051E6A]/25 bg-white/80 text-[#020C32] dark:border-[#CEDAFF]/35 dark:bg-[#CEDAFF]/14 dark:text-[#F2F5FF]" : "ii-status-neutral"}`}>{state}</span>
                   <span className="ii-text-subtle">{TYPES.find(t => t[0] === p.type)?.[1]} · {STATUSES.find(s => s[0] === p.status)?.[1]}</span>
                 </div>
                 <div className="ii-text mt-2 truncate font-semibold">{p.title}</div>

@@ -67,8 +67,8 @@ export default function RemindersAdmin() {
           <div key={r.id} className="glass flex flex-col gap-4 rounded-2xl p-5 lg:flex-row lg:items-center">
             <div className="min-w-0 flex-1">
               <div className="flex flex-wrap items-center gap-2 text-[11px] font-semibold uppercase tracking-wide">
-                <span className={`rounded-full border px-2.5 py-1 ${r.kind === "REMINDER" ? "ii-status-info" : "ii-status-violet"}`}>{r.kind === "REMINDER" ? "Reminder" : "Follow-up"}</span>
-                <span className={`rounded-full border px-2.5 py-1 ${r.enabled ? "ii-status-success" : "ii-status-neutral"}`}>{r.enabled ? "Active" : "Paused"}</span>
+                <span className={`rounded-md border px-2.5 py-1 ${r.kind === "REMINDER" ? "ii-status-info" : "ii-status-violet"}`}>{r.kind === "REMINDER" ? "Reminder" : "Follow-up"}</span>
+                <span className={`rounded-md border px-2.5 py-1 ${r.enabled ? "ii-status-success" : "ii-status-neutral"}`}>{r.enabled ? "Active" : "Paused"}</span>
               </div>
               <div className="ii-text mt-2 font-semibold">{r.label}</div>
               <div className="ii-text-subtle text-xs">{r.description} · “{r.subject}” · {r.sent} sent{r.failed ? ` · ${r.failed} failed` : ""}</div>

@@ -39,6 +39,7 @@ import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import {
   hasAnyPermission,
+  hasPermission,
   PERMISSIONS,
   type AdminSessionContext,
   type PermissionKey,
@@ -46,14 +47,20 @@ import {
 import { BrandLogo } from "@/components/BrandLogo";
 import { AdminAccessGate } from "@/components/admin/AdminAccessGate";
 import { ThemeToggle } from "@/components/ThemeToggle";
+import AttendanceAdmin from "./admin/AttendanceAdmin";
 import AuditRecordsAdmin from "./admin/AuditRecordsAdmin";
+import CohortsV2Admin from "./admin/CohortsV2Admin";
+import FacesAdmin from "./admin/FacesAdmin";
 import InboxAdmin from "./admin/InboxAdmin";
+import PlatformSettingsAdmin from "./admin/PlatformSettingsAdmin";
 import RbacAdmin from "./admin/RbacAdmin";
+import RegistrationsV2Admin from "./admin/RegistrationsV2Admin";
 import RemindersAdmin from "./admin/RemindersAdmin";
 import ProgramOverview from "./admin/ProgramOverview";
 import { downloadCsv, registrationsCsv } from "@/lib/csv";
 import ProgramsAdmin from "./admin/ProgramsAdmin";
 import SiteAdmin from "./admin/SiteAdmin";
+import SiteContentV2Admin from "./admin/SiteContentV2Admin";
 import SpeakersAdmin from "./admin/SpeakersAdmin";
 import { MailComposer } from "../components/mail-composer/MailComposer";
 import { renderTemplatePreview } from "../components/mail-composer/email";
@@ -168,11 +175,12 @@ const ADMIN_NAV_ITEMS: AdminNavItem[] = [
   { id: "attendance", label: "Attendance", icon: QrCode, requiredPermissions: [PERMISSIONS.ATTENDANCE_READ] },
   { id: "dp-studio", label: "DP studio", icon: Camera, requiredPermissions: [PERMISSIONS.DP_MANAGE] },
   { id: "certificates", label: "Certificates", icon: Award, requiredPermissions: [PERMISSIONS.CERTIFICATES_READ] },
-  { id: "speakers", label: "People & speakers", icon: Mic, requiredPermissions: [PERMISSIONS.PEOPLE_MANAGE] },
+  { id: "speakers", label: "Faces of I&I", icon: Mic, requiredPermissions: [PERMISSIONS.PEOPLE_MANAGE] },
   { id: "gallery", label: "Gallery", icon: ImageIcon, requiredPermissions: [PERMISSIONS.GALLERY_MANAGE] },
-  { id: "site", label: "Site & links", icon: Globe, requiredPermissions: [PERMISSIONS.CONTENT_MANAGE] },
+  { id: "site", label: "Site content", icon: Globe, requiredPermissions: [PERMISSIONS.CONTENT_MANAGE] },
   { id: "inbox", label: "Inbox & partners", icon: Inbox, requiredPermissions: [PERMISSIONS.PARTNERSHIPS_READ, PERMISSIONS.CONTENT_MANAGE] },
   { id: "email", label: "Communications", icon: Mail, requiredPermissions: [PERMISSIONS.COMMUNICATIONS_SEND] },
+  { id: "settings", label: "Platform settings", icon: Settings, requiredPermissions: [PERMISSIONS.SETTINGS_MANAGE] },
   { id: "admins", label: "Manage admins", icon: ShieldCheck, requiredPermissions: [PERMISSIONS.ADMINS_MANAGE] },
   { id: "invites", label: "Legacy invites", icon: Link2, requiredPermissions: [PERMISSIONS.ADMINS_MANAGE] },
   { id: "audit", label: "Audit records", icon: FileClock, requiredPermissions: [PERMISSIONS.AUDIT_READ] },
@@ -194,6 +202,10 @@ function AdminShell({
   logout: () => void;
 }) {
   const [mobileOpen, setMobileOpen] = useState(false);
+  const [cohortsLegacyMode, setCohortsLegacyMode] = useState(false);
+  const [registrationsLegacyMode, setRegistrationsLegacyMode] = useState(false);
+  const [facesLegacyMode, setFacesLegacyMode] = useState(false);
+  const [contentLegacyMode, setContentLegacyMode] = useState(false);
   const [collapsed, setCollapsed] = useState(() => typeof window !== "undefined" && localStorage.getItem("admin-sidebar-collapsed") === "true");
   const notifications = trpc.admin.notifications.useQuery(undefined, { refetchInterval: 15000 });
   const updateNotificationStatus = trpc.admin.updateStatus.useMutation({ onSuccess: () => notifications.refetch() });
@@ -338,21 +350,122 @@ function AdminShell({
         </header>
         <main className="mx-auto max-w-7xl p-4 sm:p-8">
           {activeTab === "dashboard" && <><Dashboard /><ProgramOverview /></>}
-          {activeTab === "programs" && <ProgramsAdmin />}
-          {activeTab === "speakers" && <SpeakersAdmin />}
-          {activeTab === "site" && <SiteAdmin />}
+          {activeTab === "programs" && (
+            <div className="space-y-6">
+              <div className="ii-surface-subtle ii-border flex w-fit gap-1 rounded-xl border p-1">
+                <button
+                  type="button"
+                  onClick={() => setCohortsLegacyMode(false)}
+                  className={`rounded-lg px-3 py-1.5 text-xs font-medium transition ${!cohortsLegacyMode ? "ii-btn-primary" : "ii-text-muted"}`}
+                >
+                  Cohorts v2 (/cohorts)
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setCohortsLegacyMode(true)}
+                  className={`rounded-lg px-3 py-1.5 text-xs font-medium transition ${cohortsLegacyMode ? "ii-btn-primary" : "ii-text-muted"}`}
+                >
+                  Legacy Programs (/programs)
+                </button>
+              </div>
+              {cohortsLegacyMode ? (
+                <ProgramsAdmin />
+              ) : (
+                <CohortsV2Admin
+                  canCreate={adminContext ? hasPermission(adminContext.permissions, PERMISSIONS.COHORTS_CREATE) : true}
+                  canPublish={adminContext ? hasPermission(adminContext.permissions, PERMISSIONS.COHORTS_PUBLISH) : true}
+                />
+              )}
+            </div>
+          )}
+          {activeTab === "speakers" && (
+            <div className="space-y-6">
+              <div className="ii-surface-subtle ii-border flex w-fit gap-1 rounded-xl border p-1">
+                <button
+                  type="button"
+                  onClick={() => setFacesLegacyMode(false)}
+                  className={`rounded-lg px-3 py-1.5 text-xs font-medium transition ${!facesLegacyMode ? "ii-btn-primary" : "ii-text-muted"}`}
+                >
+                  Faces of I&amp;I (v2)
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setFacesLegacyMode(true)}
+                  className={`rounded-lg px-3 py-1.5 text-xs font-medium transition ${facesLegacyMode ? "ii-btn-primary" : "ii-text-muted"}`}
+                >
+                  Legacy Speakers
+                </button>
+              </div>
+              {facesLegacyMode ? <SpeakersAdmin /> : <FacesAdmin />}
+            </div>
+          )}
+          {activeTab === "site" && (
+            <div className="space-y-6">
+              <div className="ii-surface-subtle ii-border flex w-fit gap-1 rounded-xl border p-1">
+                <button
+                  type="button"
+                  onClick={() => setContentLegacyMode(false)}
+                  className={`rounded-lg px-3 py-1.5 text-xs font-medium transition ${!contentLegacyMode ? "ii-btn-primary" : "ii-text-muted"}`}
+                >
+                  Site Content &amp; FAQs (v2)
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setContentLegacyMode(true)}
+                  className={`rounded-lg px-3 py-1.5 text-xs font-medium transition ${contentLegacyMode ? "ii-btn-primary" : "ii-text-muted"}`}
+                >
+                  Legacy Community Links
+                </button>
+              </div>
+              {contentLegacyMode ? <SiteAdmin /> : <SiteContentV2Admin />}
+            </div>
+          )}
+          {activeTab === "settings" && <PlatformSettingsAdmin />}
           {activeTab === "inbox" && <InboxAdmin />}
-          {activeTab === "requests" && <Requests />}
+          {activeTab === "requests" && (
+            <div className="space-y-6">
+              <div className="ii-surface-subtle ii-border flex w-fit gap-1 rounded-xl border p-1">
+                <button
+                  type="button"
+                  onClick={() => setRegistrationsLegacyMode(false)}
+                  className={`rounded-lg px-3 py-1.5 text-xs font-medium transition ${!registrationsLegacyMode ? "ii-btn-primary" : "ii-text-muted"}`}
+                >
+                  Cohort Registrations (v2)
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setRegistrationsLegacyMode(true)}
+                  className={`rounded-lg px-3 py-1.5 text-xs font-medium transition ${registrationsLegacyMode ? "ii-btn-primary" : "ii-text-muted"}`}
+                >
+                  Legacy Registrations
+                </button>
+              </div>
+              {registrationsLegacyMode ? (
+                <Requests />
+              ) : (
+                <RegistrationsV2Admin
+                  canReview={adminContext ? hasPermission(adminContext.permissions, PERMISSIONS.REGISTRATIONS_REVIEW) : true}
+                  canExport={adminContext ? hasPermission(adminContext.permissions, PERMISSIONS.REGISTRATIONS_EXPORT) : true}
+                />
+              )}
+            </div>
+          )}
           {activeTab === "admins" && <Admins actor={adminContext} />}
           {activeTab === "email" && <EmailSettings />}
           {activeTab === "invites" && <Invites />}
           {activeTab === "audit" && <AuditRecordsAdmin />}
           {activeTab === "attendance" && (
-            <ScopedModuleRoadmap
-              icon={QrCode}
-              eyebrow="Phase 4 module"
-              title="Attendance & session verification"
-              description="Live cohort session check-in codes, attendance search, and manual supervisor overrides."
+            <AttendanceAdmin
+              canManage={
+                adminContext
+                  ? hasPermission(adminContext.permissions, PERMISSIONS.ATTENDANCE_MANAGE)
+                  : true
+              }
+              canOverride={
+                adminContext
+                  ? hasPermission(adminContext.permissions, PERMISSIONS.ATTENDANCE_OVERRIDE)
+                  : true
+              }
             />
           )}
           {activeTab === "dp-studio" && (

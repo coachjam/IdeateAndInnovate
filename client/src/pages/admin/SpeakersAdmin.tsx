@@ -56,7 +56,7 @@ export default function SpeakersAdmin() {
       <div className="mt-6 grid gap-3 sm:grid-cols-2">
         {q.isLoading ? <Loading /> : (q.data ?? []).length === 0 ? <div className="ii-border ii-text-subtle rounded-2xl border p-12 text-center text-sm sm:col-span-2">No speakers yet.</div> : q.data!.map(s => (
           <div key={s.id} className="glass flex items-center gap-4 rounded-2xl p-4">
-            {s.photoUrl ? <img src={s.photoUrl} alt="" className="h-14 w-14 rounded-full object-cover" /> : <div className="ii-pill-badge grid h-14 w-14 place-items-center rounded-full font-semibold">{s.name[0]}</div>}
+            {s.photoUrl ? <img src={s.photoUrl} alt="" className="h-14 w-14 rounded-xl object-cover" /> : <div className="ii-surface-subtle ii-border ii-text grid h-14 w-14 place-items-center rounded-xl border font-semibold">{s.name[0]}</div>}
             <div className="min-w-0 flex-1"><div className="ii-text truncate font-semibold">{s.name}</div><div className="ii-text-subtle truncate text-xs">{s.role}</div></div>
             <Btn variant="ghost" onClick={() => open(s.id)}>Edit</Btn>
             <Btn variant="danger" busy={remove.isPending && remove.variables?.id === s.id} onClick={() => { if (confirm(`Delete ${s.name}? They will be removed from every cohort.`)) remove.mutate({ id: s.id }); }}>Delete</Btn>

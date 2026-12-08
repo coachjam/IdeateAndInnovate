@@ -1,15 +1,15 @@
 "use client";
 
-import { Loader2 } from "lucide-react";
+import { CheckCircle2, Clock, Loader2, Radio } from "lucide-react";
 import { useMemo, useState } from "react";
 import { trpc } from "@/lib/trpc";
 import { ProgramCard, type ProgramSummary } from "@/components/programs/ProgramCard";
 import { TYPE_LABEL } from "@/components/programs/format";
 
 const TABS = [
-  { key: "UPCOMING", label: "Upcoming" },
-  { key: "ONGOING", label: "Ongoing" },
-  { key: "COMPLETED", label: "Completed" },
+  { key: "UPCOMING", label: "Upcoming", icon: Clock },
+  { key: "ONGOING", label: "Ongoing", icon: Radio },
+  { key: "COMPLETED", label: "Completed", icon: CheckCircle2 },
 ] as const;
 
 export default function Programs({
@@ -57,7 +57,7 @@ export default function Programs({
         Cohorts, webinars, workshops and challenges for students and young creatives. Select one or more cohorts to register.
       </p>
       {!query.isLoading && !query.error && all.every(p => !p.registrationOpen) && (
-        <p role="status" className="ii-pill-badge mt-5 max-w-xl rounded-xl px-4 py-3 text-sm">
+        <p role="status" className="ii-surface-subtle ii-border ii-text-muted mt-5 max-w-xl rounded-xl border px-4 py-3 text-sm">
           Registration is currently unavailable — no cohorts are open right now.
         </p>
       )}
@@ -68,23 +68,28 @@ export default function Programs({
         </div>
       )}
       <div className="mt-8 flex flex-wrap items-center gap-2" role="tablist">
-        {TABS.map(t => (
-          <button
-            key={t.key}
-            role="tab"
-            aria-selected={tab === t.key}
-            onClick={() => setTab(t.key)}
-            className={`rounded-full px-4 py-2 text-sm font-medium transition ${tab === t.key ? "ii-btn-primary" : "ii-btn-secondary"}`}
-          >
-            {t.label} <span className="opacity-70">{counts[t.key] ?? 0}</span>
-          </button>
-        ))}
+        {TABS.map(t => {
+          const Icon = t.icon;
+          return (
+            <button
+              key={t.key}
+              role="tab"
+              aria-selected={tab === t.key}
+              onClick={() => setTab(t.key)}
+              className={`inline-flex items-center gap-2 rounded-xl px-4 py-2 text-sm font-medium transition ${tab === t.key ? "ii-btn-primary" : "ii-btn-secondary"}`}
+            >
+              <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
+              <span>{t.label}</span>
+              <span className="opacity-70">{counts[t.key] ?? 0}</span>
+            </button>
+          );
+        })}
         {types.length > 1 && (
           <select
             value={type}
             onChange={e => setType(e.target.value)}
             aria-label="Filter by type"
-            className="ii-input ml-auto rounded-full px-4 py-2 text-sm"
+            className="ii-input ml-auto rounded-xl px-4 py-2 text-sm"
           >
             <option value="ALL">All types</option>
             {types.map(t => (

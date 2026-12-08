@@ -7,6 +7,18 @@ import type {
   IiAuditLog,
 } from "../../shared/db/schema/ii";
 import { DEFAULT_ROLES, PERMISSION_CATALOG } from "./permissions";
+import {
+  createSeededPhase2Memory,
+  type Phase2MemorySlice,
+} from "./memoryStorePhase2";
+import {
+  createSeededPhase3Memory,
+  type Phase3MemorySlice,
+} from "./memoryStorePhase3";
+import {
+  createSeededPhase4Memory,
+  type Phase4MemorySlice,
+} from "./memoryStorePhase4";
 
 export type MemoryRolePermission = { roleId: string; permissionId: string };
 export type MemoryUserRole = {
@@ -16,8 +28,10 @@ export type MemoryUserRole = {
   assignedAt: Date;
 };
 
-export type IiMemoryStore = {
-  seeded: boolean;
+export type IiMemoryStore = Phase2MemorySlice &
+  Phase3MemorySlice &
+  Phase4MemorySlice & {
+    seeded: boolean;
   profiles: IiAdminProfile[];
   roles: IiAdminRole[];
   permissions: IiAdminPermission[];
@@ -66,7 +80,7 @@ function createSeededMemoryStore(): IiMemoryStore {
     }
   }
 
-  return {
+  const memory = {
     seeded: true,
     profiles: [],
     roles,
@@ -75,7 +89,12 @@ function createSeededMemoryStore(): IiMemoryStore {
     userRoles: [],
     invitations: [],
     auditLogs: [],
+    ...createSeededPhase2Memory(),
+    ...createSeededPhase3Memory(),
+    ...createSeededPhase4Memory(),
   };
+  memory.siteSettings.supportEmail = "support@aurelith.dev";
+  return memory;
 }
 
 export function getIiMemoryStore(): IiMemoryStore {

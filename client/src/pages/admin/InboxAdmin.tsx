@@ -35,7 +35,7 @@ export default function InboxAdmin() {
       <h1 className="ii-heading font-display mt-3 text-3xl font-semibold sm:text-4xl">Partnerships & messages</h1>
       <div className="ii-surface-subtle ii-border mt-6 flex w-fit rounded-xl border p-1">
         {([["partnerships", "Partnership requests", counts.data?.newPartnerships], ["contacts", "Contact messages", counts.data?.newContacts]] as const).map(([k, l, n]) => (
-          <button key={k} onClick={() => setTab(k)} className={`whitespace-nowrap rounded-lg px-4 py-2 text-sm font-medium transition ${tab === k ? "ii-btn-primary" : "ii-text-muted hover:text-[var(--ii-ink)]"}`}>{l}{n ? <span className="ml-2 rounded-full bg-rose-600 px-1.5 py-0.5 text-[10px] font-bold text-white">{n}</span> : null}</button>
+          <button key={k} onClick={() => setTab(k)} className={`whitespace-nowrap rounded-lg px-4 py-2 text-sm font-medium transition ${tab === k ? "ii-btn-primary" : "ii-text-muted hover:text-[var(--ii-ink)]"}`}>{l}{n ? <span className="ml-2 rounded-md bg-rose-600 px-1.5 py-0.5 text-[10px] font-bold text-white">{n}</span> : null}</button>
         ))}
       </div>
       {tab === "partnerships" ? <Partnerships openReply={openReply} /> : <Contacts openReply={openReply} />}
@@ -73,7 +73,7 @@ function Partnerships({ openReply }: { openReply: OpenReply }) {
           <div key={r.id} className="glass rounded-2xl p-5">
             <div className="flex flex-col justify-between gap-3 sm:flex-row">
               <div className="min-w-0"><div className="ii-text font-semibold">{r.fullName}{r.organization && <span className="ii-text-subtle font-normal"> · {r.organization}</span>}</div><div className="ii-text-subtle mt-1 text-xs">{TYPE_LABEL[r.partnershipType]} · {new Date(r.createdAt).toLocaleString()}</div></div>
-              <span className={`h-fit w-fit rounded-full px-2.5 py-1 text-[11px] font-semibold uppercase ${P_BADGE[r.status]}`}>{P_STATUS.find(x => x[0] === r.status)?.[1]}</span>
+              <span className={`h-fit w-fit rounded-md px-2.5 py-1 text-[11px] font-semibold uppercase ${P_BADGE[r.status]}`}>{P_STATUS.find(x => x[0] === r.status)?.[1]}</span>
             </div>
             <p className="ii-text-muted mt-4 whitespace-pre-wrap break-words text-sm leading-6">{r.message}</p>
             <div className="mt-3 flex flex-wrap gap-x-5 gap-y-1 text-sm">
@@ -111,7 +111,7 @@ function Contacts({ openReply }: { openReply: OpenReply }) {
       <div className="mt-6 space-y-3">
         {q.isLoading ? <Loading /> : !q.data?.length ? <div className="ii-border ii-text-subtle rounded-2xl border p-12 text-center text-sm">No messages here.</div> : q.data.map(m => (
           <div key={m.id} className="glass rounded-2xl p-5">
-            <div className="flex flex-col justify-between gap-2 sm:flex-row"><div className="min-w-0"><div className="ii-text font-semibold">{m.subject}</div><div className="ii-text-subtle mt-1 text-xs">{m.name} · {m.email} · {new Date(m.createdAt).toLocaleString()}</div></div>{m.status === "NEW" && <span className={`h-fit w-fit rounded-full px-2.5 py-1 text-[11px] font-semibold uppercase ${NEW_PILL}`}>New</span>}</div>
+            <div className="flex flex-col justify-between gap-2 sm:flex-row"><div className="min-w-0"><div className="ii-text font-semibold">{m.subject}</div><div className="ii-text-subtle mt-1 text-xs">{m.name} · {m.email} · {new Date(m.createdAt).toLocaleString()}</div></div>{m.status === "NEW" && <span className={`h-fit w-fit rounded-md px-2.5 py-1 text-[11px] font-semibold uppercase ${NEW_PILL}`}>New</span>}</div>
             <p className="ii-text-muted mt-4 whitespace-pre-wrap break-words text-sm leading-6">{m.message}</p>
             <div className="mt-4 flex flex-wrap justify-end gap-2">
               <button type="button" onClick={() => openReply({ to: m.email, subject: m.subject.toLowerCase().startsWith("re:") ? m.subject : `Re: ${m.subject}`, content: replyContent(m.name, new Date(m.createdAt), m.message), onSent: () => { if (m.status === "NEW") update.mutate({ id: m.id, status: "READ" }); } })} className="ii-btn-secondary inline-flex items-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold"><Mail className="h-4 w-4" /> Reply</button>

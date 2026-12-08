@@ -173,7 +173,7 @@ export default function Register({
         <h2 className="ii-heading font-display mt-3 text-2xl font-semibold">Your details</h2>
         <div className="mt-3 flex flex-wrap gap-2">
           {chosen.map(p => (
-            <span key={p.id} className="ii-pill-badge rounded-full px-3 py-1 text-xs font-medium">
+            <span key={p.id} className="ii-surface-subtle ii-border ii-text rounded-md border px-3 py-1 text-xs font-medium">
               {p.title}
             </span>
           ))}

@@ -22,7 +22,7 @@ export function ProgramCard({ program }: { program: ProgramSummary }) {
         {program.coverImageUrl && <img src={program.coverImageUrl} alt="" loading="lazy" className="h-40 w-full object-cover" />}
         <div className="flex flex-1 flex-col p-5 pb-4">
           <div className="flex flex-wrap items-center gap-2 text-[11px] font-semibold uppercase tracking-[.16em]">
-            <span className={`rounded-full border px-2.5 py-1 ${STATUS_STYLE[program.status]}`}>{STATUS_LABEL[program.status]}</span>
+            <span className={`rounded-md border px-2.5 py-1 ${STATUS_STYLE[program.status]}`}>{STATUS_LABEL[program.status]}</span>
             <span className="ii-text-subtle">{TYPE_LABEL[program.type] ?? program.type}</span>
           </div>
           <h3 className="ii-heading font-display mt-3 text-xl font-semibold leading-snug">{program.title}</h3>

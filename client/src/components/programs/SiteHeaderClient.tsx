@@ -1,6 +1,17 @@
 "use client";
 
-import { Menu, X } from "lucide-react";
+import {
+  Compass,
+  Handshake,
+  HelpCircle,
+  Home,
+  Info,
+  Mail,
+  Menu,
+  Sparkles,
+  Users,
+  X,
+} from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
@@ -8,11 +19,24 @@ import { BrandLogo } from "@/components/BrandLogo";
 import { ThemeToggle } from "@/components/ThemeToggle";
 import { useProgramSelection } from "@/contexts/ProgramSelection";
 
-const NAV_LINKS = [
-  { href: "/", label: "Home" },
-  { href: "/programs", label: "Cohorts" },
-  { href: "/partner", label: "Partner" },
-  { href: "/contact", label: "Contact" },
+const DESKTOP_NAV_LINKS = [
+  { href: "/", label: "Home", icon: Home },
+  { href: "/cohorts", label: "Cohorts", icon: Compass },
+  { href: "/about", label: "About", icon: Info },
+  { href: "/partner", label: "Partner", icon: Handshake },
+  { href: "/faqs", label: "FAQs", icon: HelpCircle },
+  { href: "/contact", label: "Contact", icon: Mail },
+] as const;
+
+const MOBILE_NAV_LINKS = [
+  { href: "/", label: "Home", icon: Home },
+  { href: "/cohorts", label: "Cohorts", icon: Compass },
+  { href: "/about", label: "About I&I", icon: Info },
+  { href: "/aurelith", label: "Aurelith", icon: Sparkles },
+  { href: "/community", label: "Community", icon: Users },
+  { href: "/faqs", label: "FAQs", icon: HelpCircle },
+  { href: "/partner", label: "Partner with us", icon: Handshake },
+  { href: "/contact", label: "Contact", icon: Mail },
 ] as const;
 
 export function SelectionPaddingShell({
@@ -69,22 +93,60 @@ export function SiteHeaderNav() {
     };
   }, [menuOpen]);
 
+  const isActive = (href: string) => {
+    if (href === "/") return pathname === "/";
+    if (href === "/cohorts") {
+      return (
+        pathname.startsWith("/cohorts") ||
+        pathname.startsWith("/programs") ||
+        pathname === "/1.0"
+      );
+    }
+    return pathname === href || pathname.startsWith(`${href}/`);
+  };
+
   return (
     <div ref={headerRef} className="relative">
       <header className="flex items-center justify-between gap-3 sm:gap-4">
-        <Link href="/" className="flex min-w-0 items-center gap-2.5 sm:gap-3" onClick={() => setMenuOpen(false)}>
+        <Link
+          href="/"
+          className="flex min-w-0 items-center gap-2.5 sm:gap-3"
+          onClick={() => setMenuOpen(false)}
+        >
           <BrandLogo className="h-10 w-10 shrink-0" alt="IDEATE & INNOVATE logo" />
-          <span className="ii-heading ii-brand-text font-display truncate text-[11px] font-semibold tracking-[.1em] sm:text-sm sm:tracking-[.2em]">IDEATE &amp; INNOVATE</span>
+          <span className="ii-heading ii-brand-text font-display truncate text-[11px] font-semibold tracking-[.1em] sm:text-sm sm:tracking-[.18em]">
+            IDEATE &amp; INNOVATE
+          </span>
         </Link>
-        <div className="flex shrink-0 items-center gap-2 sm:gap-5">
-          <nav className="hidden items-center gap-5 text-sm font-medium ii-text-muted sm:flex" aria-label="Main navigation">
-            {NAV_LINKS.map(item => (
-              <Link key={item.href} href={item.href} className="whitespace-nowrap transition hover:text-[var(--ii-ink)]">
-                {item.label}
-              </Link>
-            ))}
+
+        <div className="flex shrink-0 items-center gap-2 sm:gap-4">
+          <nav
+            className="hidden items-center gap-3 text-xs font-medium lg:gap-4 sm:flex md:text-sm"
+            aria-label="Main navigation"
+          >
+            {DESKTOP_NAV_LINKS.map(item => {
+              const Icon = item.icon;
+              const active = isActive(item.href);
+              return (
+                <Link
+                  key={item.href}
+                  href={item.href}
+                  aria-current={active ? "page" : undefined}
+                  className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-lg px-2 py-1.5 transition ${
+                    active
+                      ? "bg-[var(--ii-surface-subtle)] text-[var(--ii-ink)] font-semibold"
+                      : "ii-text-muted hover:text-[var(--ii-ink)]"
+                  }`}
+                >
+                  <Icon className="ii-text-accent h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                  <span>{item.label}</span>
+                </Link>
+              );
+            })}
           </nav>
+
           <ThemeToggle />
+
           <button
             ref={menuButtonRef}
             type="button"
@@ -95,7 +157,11 @@ export function SiteHeaderNav() {
             title={menuOpen ? "Close navigation menu" : "Open navigation menu"}
             className="ii-btn-secondary inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl transition sm:hidden"
           >
-            {menuOpen ? <X className="h-4 w-4" aria-hidden="true" /> : <Menu className="h-4 w-4" aria-hidden="true" />}
+            {menuOpen ? (
+              <X className="h-4 w-4" aria-hidden="true" />
+            ) : (
+              <Menu className="h-4 w-4" aria-hidden="true" />
+            )}
           </button>
         </div>
       </header>
@@ -107,21 +173,23 @@ export function SiteHeaderNav() {
           className="glass animate-float-in mt-3 rounded-2xl p-2 sm:hidden"
         >
           <ul className="flex flex-col gap-1">
-            {NAV_LINKS.map(item => {
-              const active = pathname === item.href;
+            {MOBILE_NAV_LINKS.map(item => {
+              const Icon = item.icon;
+              const active = isActive(item.href);
               return (
                 <li key={item.href}>
                   <Link
                     href={item.href}
                     onClick={() => setMenuOpen(false)}
                     aria-current={active ? "page" : undefined}
-                    className={`block rounded-xl px-4 py-2.5 text-sm font-medium transition ${
+                    className={`flex items-center gap-2.5 rounded-xl px-4 py-2.5 text-sm font-medium transition ${
                       active
                         ? "ii-btn-primary"
                         : "ii-text-muted hover:bg-[var(--ii-surface-subtle)] hover:text-[var(--ii-ink)]"
                     }`}
                   >
-                    {item.label}
+                    <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
+                    <span>{item.label}</span>
                   </Link>
                 </li>
               );

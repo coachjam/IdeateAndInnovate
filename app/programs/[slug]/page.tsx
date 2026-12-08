@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { CalendarDays, Clock, ExternalLink, MapPin } from "lucide-react";
+import { CalendarDays, CheckCircle2, Clock, ExternalLink, MapPin, Radio } from "lucide-react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { SelectProgramButton } from "@/components/programs/SelectProgramButton";
@@ -79,7 +79,7 @@ export default async function ProgramDetailPage({ params }: Props) {
           <img src={p.coverImageUrl} alt="" className="mt-5 max-h-80 w-full rounded-3xl object-cover" />
         )}
         <div className="mt-6 flex flex-wrap items-center gap-2 text-[11px] font-semibold uppercase tracking-[.16em]">
-          <span className={`rounded-full border px-2.5 py-1 ${STATUS_STYLE[p.status]}`}>
+          <span className={`rounded-md border px-2.5 py-1 ${STATUS_STYLE[p.status]}`}>
             {STATUS_LABEL[p.status]}
           </span>
           <span className="ii-text-subtle">{TYPE_LABEL[p.type] ?? p.type}</span>
@@ -117,7 +117,7 @@ export default async function ProgramDetailPage({ params }: Props) {
               rel="noreferrer"
               className="ii-btn-primary flex items-center gap-2 rounded-xl px-5 py-3 font-semibold"
             >
-              <span className="h-2 w-2 rounded-full bg-emerald-500" aria-hidden="true" />
+              <Radio className="h-4 w-4 shrink-0" aria-hidden="true" />
               Join live <ExternalLink className="h-4 w-4" />
             </a>
           )}
@@ -179,8 +179,8 @@ export default async function ProgramDetailPage({ params }: Props) {
                 <ul className="ii-text-muted mt-4 space-y-2">
                   {learn.map((l, i) => (
                     <li key={i} className="flex gap-3">
-                      <span className="ii-dot-accent mt-2 h-1.5 w-1.5 shrink-0 rounded-full" />
-                      {l}
+                      <CheckCircle2 className="ii-text-accent mt-1 h-4 w-4 shrink-0" aria-hidden="true" />
+                      <span>{l}</span>
                     </li>
                   ))}
                 </ul>
