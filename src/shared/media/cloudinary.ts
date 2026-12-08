@@ -54,6 +54,10 @@ export function buildCloudinaryPublicId(input: {
       return `ii/${scope}/dp/portraits/${cohortSegment}/${uniqueId}`;
     case "dp_generated":
       return `ii/${scope}/dp/generated/${cohortSegment}/${uniqueId}`;
+    case "certificate_template":
+      return `ii/${scope}/certificates/templates/${cohortSegment}/${uniqueId}`;
+    case "certificate_generated":
+      return `ii/${scope}/certificates/${cohortSegment}/${uniqueId}`;
     case "gallery":
       return `ii/${scope}/gallery/${cohortSegment}/${uniqueId}`;
     case "org_logo":

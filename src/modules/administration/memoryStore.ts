@@ -23,6 +23,10 @@ import {
   createSeededPhase5Memory,
   type Phase5MemorySlice,
 } from "./memoryStorePhase5";
+import {
+  createSeededPhase6Memory,
+  type Phase6MemorySlice,
+} from "./memoryStorePhase6";
 
 export type MemoryRolePermission = { roleId: string; permissionId: string };
 export type MemoryUserRole = {
@@ -35,7 +39,8 @@ export type MemoryUserRole = {
 export type IiMemoryStore = Phase2MemorySlice &
   Phase3MemorySlice &
   Phase4MemorySlice &
-  Phase5MemorySlice & {
+  Phase5MemorySlice &
+  Phase6MemorySlice & {
     seeded: boolean;
   profiles: IiAdminProfile[];
   roles: IiAdminRole[];
@@ -98,6 +103,7 @@ function createSeededMemoryStore(): IiMemoryStore {
     ...createSeededPhase3Memory(),
     ...createSeededPhase4Memory(),
     ...createSeededPhase5Memory(),
+    ...createSeededPhase6Memory(),
   };
   memory.siteSettings.supportEmail = "support@aurelith.dev";
   return memory;

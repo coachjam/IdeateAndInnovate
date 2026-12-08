@@ -6,7 +6,11 @@ if (!connectionString) {
 }
 
 export default defineConfig({
-  schema: "./src/shared/db/schema/ii.ts",
+  schema: [
+    "./src/shared/db/schema/ii.ts",
+    "./src/shared/db/schema/iiTablesPhase5.ts",
+    "./src/shared/db/schema/iiTablesPhase6.ts",
+  ],
   out: "./drizzle/ii",
   dialect: "postgresql",
   schemaFilter: ["ii"],

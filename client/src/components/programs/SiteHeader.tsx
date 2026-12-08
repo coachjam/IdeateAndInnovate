@@ -49,6 +49,8 @@ export async function PageShell({
                 <li><Link href="/about" className="transition hover:text-[var(--ii-ink)]">About I&amp;I</Link></li>
                 <li><Link href="/cohorts" className="transition hover:text-[var(--ii-ink)]">Cohorts Directory</Link></li>
                 <li><Link href="/1.0" className="transition hover:text-[var(--ii-ink)]">Ideate &amp; Innovate 1.0</Link></li>
+                <li><Link href="/get-certificate" className="transition hover:text-[var(--ii-ink)]">Get Certificate</Link></li>
+                <li><Link href="/verify-certificate" className="transition hover:text-[var(--ii-ink)]">Verify Certificate</Link></li>
                 <li><Link href="/faqs" className="transition hover:text-[var(--ii-ink)]">FAQs</Link></li>
               </ul>
             </div>

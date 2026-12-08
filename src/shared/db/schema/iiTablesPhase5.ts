@@ -3,15 +3,12 @@ import {
   index,
   integer,
   jsonb,
-  pgEnum,
   text,
   timestamp,
-  uniqueIndex,
   uuid,
 } from "drizzle-orm/pg-core";
-import { iiSchema, iiCohorts, iiAdminProfiles, iiRegistrations } from "./ii";
+import { iiSchema, iiCohorts, iiAdminProfiles, iiRegistrations } from "./iiCore";
 import type { PlacementCoordinates } from "./iiPhase5";
-import type { UploadPurpose } from "../../../shared/media/cloudinary";
 
 export const iiUploadPurposeEnum = iiSchema.enum("upload_purpose", [
   "dp_template",
@@ -40,11 +37,6 @@ export const iiDpGenStatusEnum = iiSchema.enum("dp_gen_status", [
   "queued",
   "completed",
   "failed",
-]);
-
-export const iiDpAccessPolicyEnum = iiSchema.enum("dp_access_policy", [
-  "open",
-  "registered_only",
 ]);
 
 export const iiMediaAssets = iiSchema.table(

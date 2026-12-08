@@ -271,23 +271,106 @@ const defaultEmailSender: EmailSenderFn = async input =>
     html: input.html,
   });
 
+export type CertificateOutboxPayload = {
+  certificateRecordId: string;
+  certificateId: string;
+  cohortId: string;
+  cohortSlug: string;
+  cohortTitle: string;
+  participantName: string;
+  participantEmail: string;
+  retrievalPath: string;
+  verifyPath: string;
+  reason?: string;
+};
+
+export function buildCertificateEmailContent(
+  eventType: string,
+  payload: CertificateOutboxPayload,
+): {
+  category: string;
+  subject: string;
+  text: string;
+  html: string;
+} {
+  const safeName = escapeHtml(payload.participantName || "Participant");
+  const safeTitle = escapeHtml(payload.cohortTitle || "IDEATE & INNOVATE");
+  const safeCertId = escapeHtml(payload.certificateId);
+  const isReissue = eventType === "certificate.reissued";
+  const heading = isReissue
+    ? `Updated Certificate Issued — ${safeTitle}`
+    : `Your Certificate for ${safeTitle} Is Ready`;
+
+  const text = [
+    `Hello ${payload.participantName || "Participant"},`,
+    ``,
+    isReissue
+      ? `Your corrected certificate for ${payload.cohortTitle} has been reissued and replaces any previous version.`
+      : `Congratulations on completing ${payload.cohortTitle}! Your official certificate has been issued.`,
+    `Unique Certificate ID: ${payload.certificateId}`,
+    `Retrieve Certificate: ${payload.retrievalPath}`,
+    `Verify Certificate: ${payload.verifyPath}`,
+    isReissue && payload.reason ? `Correction Note: ${payload.reason}` : "",
+    ``,
+    `Keep your Unique Certificate ID safe — both your full name and Certificate ID are required to download your certificate.`,
+    `IDEATE & INNOVATE — organised by Aurelith.`,
+  ]
+    .filter(Boolean)
+    .join("\n");
+
+  const bodyHtml =
+    `<h2 style="margin:0 0 12px;color:#ffffff">${heading}</h2>` +
+    `<p style="margin:0 0 16px;line-height:1.65">Hello ${safeName}, ${
+      isReissue
+        ? `a corrected official certificate for <strong>${safeTitle}</strong> has been issued (your prior record has been superseded).`
+        : `your official certificate for <strong>${safeTitle}</strong> has been issued.`
+    }</p>` +
+    `<div style="margin:20px 0;padding:16px;background:#0a1120;border:1px solid #263650;border-radius:10px">` +
+    `<p style="margin:0 0 8px;color:#cedaff;font-weight:600">Unique Certificate ID</p>` +
+    `<p style="margin:0;font-size:18px;font-family:monospace;color:#ffffff"><strong>${safeCertId}</strong></p>` +
+    `</div>` +
+    `<p style="margin:0 0 8px;line-height:1.65">To retrieve your certificate after release, visit <strong>${escapeHtml(payload.retrievalPath)}</strong> and enter your Full Name alongside your Unique Certificate ID.</p>` +
+    `<p style="margin:16px 0 0;color:#94a3b8;font-size:13px">IDEATE &amp; INNOVATE — Organised by Aurelith.</p>`;
+
+  return {
+    category: isReissue ? "CERTIFICATE_REISSUED" : "CERTIFICATE_ISSUED",
+    subject: isReissue
+      ? `Updated Certificate Issued: ${payload.cohortTitle} (${payload.certificateId})`
+      : `Your Certificate ID: ${payload.cohortTitle} (${payload.certificateId})`,
+    text,
+    html: DEFAULT_HTML(bodyHtml),
+  };
+}
+
 async function executeOutboxDelivery(
   event: IiOutboxEvent,
   sender: EmailSenderFn = defaultEmailSender,
 ): Promise<{ status: "completed" | "failed" | "dead_letter"; error?: string }> {
-  const payload = event.payload as unknown as RegistrationOutboxPayload;
-  if (!payload || !payload.participantEmail) {
+  const rawPayload = event.payload as Record<string, unknown> | null;
+  const recipientEmail =
+    typeof rawPayload?.participantEmail === "string"
+      ? rawPayload.participantEmail
+      : "";
+  if (!rawPayload || !recipientEmail) {
     return {
       status: "dead_letter",
       error: "Missing participant recipient email in outbox payload.",
     };
   }
 
-  const emailContent = buildRegistrationEmailContent(event.eventType, payload);
+  const emailContent = event.eventType.startsWith("certificate.")
+    ? buildCertificateEmailContent(
+        event.eventType,
+        rawPayload as unknown as CertificateOutboxPayload,
+      )
+    : buildRegistrationEmailContent(
+        event.eventType,
+        rawPayload as unknown as RegistrationOutboxPayload,
+      );
   const result = await sender({
     category: emailContent.category,
     idempotencyKey: event.idempotencyKey,
-    recipient: payload.participantEmail,
+    recipient: recipientEmail,
     subject: emailContent.subject,
     body: emailContent.text,
     html: emailContent.html,

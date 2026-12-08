@@ -14,6 +14,7 @@ import {
   listAdminCohorts,
   updateCohortAndConfig,
 } from "@modules/cohorts/service";
+import { triggerAutomaticCohortIssuanceIfReady } from "@modules/certificates/service";
 import {
   requireAdminSession,
   requireAnyPermission,
@@ -204,6 +205,9 @@ export async function PATCH(request: Request) {
       correlationId,
       ipHash,
     });
+    if (cohortPatch?.status === "completed") {
+      await triggerAutomaticCohortIssuanceIfReady(cohortId).catch(() => null);
+    }
     return NextResponse.json({ ok: true, cohort: detail });
   } catch (error) {
     logStructuredEvent({

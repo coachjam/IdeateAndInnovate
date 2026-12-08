@@ -1,7 +1,7 @@
 import crypto from "node:crypto";
 import { and, desc, eq, gt, ilike, inArray, isNotNull, isNull, ne, or, sql } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/postgres-js";
-import postgres from "postgres";
+import { getSharedPostgresClient } from "../src/shared/db/client.js";
 import {
   adminInvites,
   auditLogs,
@@ -49,7 +49,7 @@ export async function getDb() {
   const url = process.env.DATABASE_URL || process.env.POSTGRES_URL;
   if (url) {
     if (_db && _dbUrl === url) return _db;
-    const client = postgres(url, { prepare: false, ssl: "require" });
+    const client = getSharedPostgresClient(url);
     _db = drizzle(client);
     _dbUrl = url;
     return _db;

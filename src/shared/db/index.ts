@@ -1,8 +1,18 @@
 import { drizzle, type PostgresJsDatabase } from "drizzle-orm/postgres-js";
-import postgres from "postgres";
-import * as iiSchemaTables from "./schema/ii";
+import * as iiBaseSchema from "./schema/ii";
+import * as iiPhase5Schema from "./schema/iiTablesPhase5";
+import * as iiPhase6Schema from "./schema/iiTablesPhase6";
+import * as iiPhase7Schema from "./schema/iiTablesPhase7";
+import { getSharedPostgresClient } from "./client";
 import { getCanonicalEnv } from "../config/env";
 import { ConfigurationError } from "../errors";
+
+const iiSchemaTables = {
+  ...iiBaseSchema,
+  ...iiPhase5Schema,
+  ...iiPhase6Schema,
+  ...iiPhase7Schema,
+};
 
 export type IiDatabase = PostgresJsDatabase<typeof iiSchemaTables>;
 export type IiTxOrDb =
@@ -30,7 +40,7 @@ export async function getIiDb(): Promise<IiDatabase | null> {
     if (cachedDb && cachedUrl === env.databaseUrl) {
       return cachedDb;
     }
-    const client = postgres(env.databaseUrl, { prepare: false, ssl: "require" });
+    const client = getSharedPostgresClient(env.databaseUrl);
     cachedDb = drizzle(client, { schema: iiSchemaTables });
     cachedUrl = env.databaseUrl;
     return cachedDb;

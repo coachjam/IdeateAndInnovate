@@ -49,6 +49,7 @@ import { AdminAccessGate } from "@/components/admin/AdminAccessGate";
 import { ThemeToggle } from "@/components/ThemeToggle";
 import AttendanceAdmin from "./admin/AttendanceAdmin";
 import AuditRecordsAdmin from "./admin/AuditRecordsAdmin";
+import CertificatesAdminWorkspace from "./admin/CertificatesAdminWorkspace";
 import CohortsV2Admin from "./admin/CohortsV2Admin";
 import DpStudioAdmin from "./admin/DpStudioAdmin";
 import FacesAdmin from "./admin/FacesAdmin";
@@ -480,11 +481,17 @@ function AdminShell({
             />
           )}
           {activeTab === "certificates" && (
-            <ScopedModuleRoadmap
-              icon={Award}
-              eyebrow="Phase 5 module"
-              title="Certificate Studio & Issuance"
-              description="Design certificate templates, issue attendance-eligible credentials, and manage verification revocations."
+            <CertificatesAdminWorkspace
+              canIssue={
+                adminContext
+                  ? hasPermission(adminContext.permissions, PERMISSIONS.CERTIFICATES_ISSUE)
+                  : true
+              }
+              canRevoke={
+                adminContext
+                  ? hasPermission(adminContext.permissions, PERMISSIONS.CERTIFICATES_REVOKE)
+                  : true
+              }
             />
           )}
           {activeTab === "gallery" && (

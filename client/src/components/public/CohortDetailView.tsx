@@ -358,26 +358,48 @@ export function CohortDetailView({
                 </Link>
               )}
               {actions.showDp && (
-                <div className="glass rounded-2xl p-5">
+                <Link
+                  href={
+                    cohort.slug === "1.0"
+                      ? "/1.0/dp"
+                      : `/cohorts/${encodeURIComponent(cohort.slug)}/dp`
+                  }
+                  className="glass group block rounded-2xl p-5 transition hover:border-[var(--ii-accent)]"
+                >
                   <Camera className="ii-text-accent h-5 w-5" aria-hidden="true" />
                   <h3 className="ii-heading font-display mt-3 text-base font-semibold">
                     Cohort DP
                   </h3>
                   <p className="ii-text-muted mt-1 text-xs leading-6">
-                    Official participant display picture template is enabled.
+                    Create and download your official cohort display picture.
                   </p>
-                </div>
+                  <span className="ii-text-accent mt-3 inline-flex items-center gap-1 text-xs font-semibold group-hover:underline">
+                    <span>Open DP Studio</span>
+                    <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+                  </span>
+                </Link>
               )}
               {actions.showCertificate && (
-                <div className="glass rounded-2xl p-5">
+                <Link
+                  href={
+                    cohort.slug === "1.0"
+                      ? "/1.0/certificate"
+                      : `/cohorts/${encodeURIComponent(cohort.slug)}/certificate`
+                  }
+                  className="glass group block rounded-2xl p-5 transition hover:border-[var(--ii-accent)]"
+                >
                   <Award className="ii-text-accent h-5 w-5" aria-hidden="true" />
                   <h3 className="ii-heading font-display mt-3 text-base font-semibold">
-                    Certificate
+                    Get Certificate
                   </h3>
                   <p className="ii-text-muted mt-1 text-xs leading-6">
-                    Certificate verification and retrieval are released for eligible participants.
+                    Retrieve and download your official completion certificate.
                   </p>
-                </div>
+                  <span className="ii-text-accent mt-3 inline-flex items-center gap-1 text-xs font-semibold group-hover:underline">
+                    <span>Retrieve certificate</span>
+                    <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+                  </span>
+                </Link>
               )}
             </div>
           </section>

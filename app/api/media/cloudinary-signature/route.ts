@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { isSameOriginRequest } from "@server/local-auth";
 import { PERMISSIONS } from "@modules/administration/permissions";
-import { requirePermission } from "@src/shared/auth/session";
+import { requireAnyPermission } from "@src/shared/auth/session";
 import {
   PermissionDeniedError,
   toSafeErrorPayload,
@@ -56,7 +56,11 @@ export async function POST(request: Request) {
     if (!isSameOriginRequest(request)) {
       throw new PermissionDeniedError("Invalid request origin.");
     }
-    const actor = await requirePermission(PERMISSIONS.GALLERY_MANAGE);
+    const actor = await requireAnyPermission([
+      PERMISSIONS.GALLERY_MANAGE,
+      PERMISSIONS.DP_MANAGE,
+      PERMISSIONS.CERTIFICATES_ISSUE,
+    ]);
     const rawBody = await request.json().catch(() => null);
     const action = rawBody?.action;
 
