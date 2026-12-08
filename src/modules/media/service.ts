@@ -166,24 +166,20 @@ export async function getPublicCentralGalleryFeed(
       return [];
     }
 
-    const cohortMap = new Map<string, any>(store.cohorts.map((c: any) => [c.id, c]));
-    const mediaAssetMap = new Map<string, MediaAssetRecord>(
-      (store.mediaAssets as MediaAssetRecord[]).map((m: MediaAssetRecord) => [m.id, m]),
-    );
-    const cohortMediaMap = new Map<string, CohortMediaRecord>(
-      (store.cohortMedia as CohortMediaRecord[]).map((cm: CohortMediaRecord) => [cm.id, cm]),
-    );
+    const cohortMap = new Map(store.cohorts.map((c: any) => [c.id, c]));
+    const mediaAssetMap = new Map(store.mediaAssets.map((m: any) => [m.id, m]));
+    const cohortMediaMap = new Map(store.cohortMedia.map((cm: any) => [cm.id, cm]));
 
     const items: PublicGalleryFeedItem[] = [];
-    for (const item of (store.centralGalleryItems as CentralGalleryItemRecord[])) {
+    for (const item of store.centralGalleryItems) {
       if (!item.isPublished) continue;
-      const cm: CohortMediaRecord | undefined = cohortMediaMap.get(item.cohortMediaId);
+      const cm = cohortMediaMap.get(item.cohortMediaId);
       if (!cm || !cm.isPublished) continue;
-      const cohort: any = cohortMap.get(cm.cohortId);
+      const cohort = cohortMap.get(cm.cohortId);
       if (!cohort || cohort.status === "draft") continue;
       if (cohortSlug && cohortSlug !== "all" && cohort.slug !== cohortSlug) continue;
 
-      const asset: MediaAssetRecord | undefined = mediaAssetMap.get(cm.mediaAssetId);
+      const asset = mediaAssetMap.get(cm.mediaAssetId);
       if (!asset) continue;
 
       items.push({
@@ -276,14 +272,12 @@ export async function getCohortGalleryFeed(slug: string): Promise<{
     );
     if (!cohort) return null;
 
-    const mediaAssetMap = new Map<string, MediaAssetRecord>(
-      ((store.mediaAssets as MediaAssetRecord[]) || []).map((m: MediaAssetRecord) => [m.id, m]),
-    );
-    const items = ((store.cohortMedia as CohortMediaRecord[]) || [])
-      .filter((cm: CohortMediaRecord) => cm.cohortId === cohort.id && cm.isPublished)
-      .sort((a: CohortMediaRecord, b: CohortMediaRecord) => a.displayOrder - b.displayOrder)
-      .map((cm: CohortMediaRecord) => {
-        const asset: MediaAssetRecord | undefined = mediaAssetMap.get(cm.mediaAssetId);
+    const mediaAssetMap = new Map((store.mediaAssets || []).map((m: any) => [m.id, m]));
+    const items = (store.cohortMedia || [])
+      .filter((cm: any) => cm.cohortId === cohort.id && cm.isPublished)
+      .sort((a: any, b: any) => a.displayOrder - b.displayOrder)
+      .map((cm: any) => {
+        const asset = mediaAssetMap.get(cm.mediaAssetId);
         if (!asset) return null;
         return {
           id: cm.id,
@@ -296,16 +290,7 @@ export async function getCohortGalleryFeed(slug: string): Promise<{
           publishedAt: cm.publishedAt ? cm.publishedAt.toISOString() : null,
         };
       })
-      .filter(Boolean) as Array<{
-        id: string;
-        secureUrl: string;
-        resourceType: "image" | "video";
-        title: string | null;
-        caption: string | null;
-        description: string | null;
-        displayOrder: number;
-        publishedAt: string | null;
-      }>;
+      .filter(Boolean);
 
     return {
       cohort: {
@@ -402,16 +387,14 @@ export async function getPublicDpState(slug: string): Promise<GetDpPublicState |
     );
     const dpAccessPolicy = config?.dpAccessPolicy ?? "open";
 
-    const mediaAssetMap = new Map<string, MediaAssetRecord>(
-      ((store.mediaAssets as MediaAssetRecord[]) || []).map((m: MediaAssetRecord) => [m.id, m]),
-    );
-    const activeTemplateRecord = ((store.dpTemplates as DpTemplateRecord[]) || []).find(
-      (t: DpTemplateRecord) => t.cohortId === cohort.id && t.isActive && t.isPublished,
+    const mediaAssetMap = new Map((store.mediaAssets || []).map((m: any) => [m.id, m]));
+    const activeTemplateRecord = (store.dpTemplates || []).find(
+      (t: any) => t.cohortId === cohort.id && t.isActive && t.isPublished,
     );
 
     let activeTemplate = null;
     if (activeTemplateRecord) {
-      const asset: MediaAssetRecord | undefined = mediaAssetMap.get(activeTemplateRecord.templateAssetId);
+      const asset = mediaAssetMap.get(activeTemplateRecord.templateAssetId);
       if (asset) {
         activeTemplate = {
           id: activeTemplateRecord.id,

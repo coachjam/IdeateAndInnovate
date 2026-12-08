@@ -136,6 +136,7 @@ describe("Phase 5 — Cloudinary Media Infrastructure, DP Studio & Galleries", (
       attendanceEnabled: false,
       dpEnabled: true,
       dpAccessPolicy: "open",
+      certificateEnabled: false,
       certificateIssuanceMode: "automatic",
       certificateReleaseAt: null,
       galleryEnabled: true,
