@@ -50,7 +50,9 @@ import { ThemeToggle } from "@/components/ThemeToggle";
 import AttendanceAdmin from "./admin/AttendanceAdmin";
 import AuditRecordsAdmin from "./admin/AuditRecordsAdmin";
 import CohortsV2Admin from "./admin/CohortsV2Admin";
+import DpStudioAdmin from "./admin/DpStudioAdmin";
 import FacesAdmin from "./admin/FacesAdmin";
+import GalleryAdmin from "./admin/GalleryAdmin";
 import InboxAdmin from "./admin/InboxAdmin";
 import PlatformSettingsAdmin from "./admin/PlatformSettingsAdmin";
 import RbacAdmin from "./admin/RbacAdmin";
@@ -469,11 +471,12 @@ function AdminShell({
             />
           )}
           {activeTab === "dp-studio" && (
-            <ScopedModuleRoadmap
-              icon={Camera}
-              eyebrow="Phase 4 module"
-              title="Cohort DP Studio"
-              description="Configure cohort attendee display-picture templates, safe photo crop zones, and typography rules."
+            <DpStudioAdmin
+              canManage={
+                adminContext
+                  ? hasPermission(adminContext.permissions, PERMISSIONS.DP_MANAGE)
+                  : true
+              }
             />
           )}
           {activeTab === "certificates" && (
@@ -485,11 +488,12 @@ function AdminShell({
             />
           )}
           {activeTab === "gallery" && (
-            <ScopedModuleRoadmap
-              icon={ImageIcon}
-              eyebrow="Phase 8 module"
-              title="Cohort media gallery"
-              description="Upload, caption, and sequence photography and highlights by cohort edition."
+            <GalleryAdmin
+              canManage={
+                adminContext
+                  ? hasPermission(adminContext.permissions, PERMISSIONS.GALLERY_MANAGE)
+                  : true
+              }
             />
           )}
           {activeTab === "notifications" && <StandaloneNotifications />}

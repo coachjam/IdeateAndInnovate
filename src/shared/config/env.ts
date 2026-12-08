@@ -20,6 +20,9 @@ const serverEnvSchema = z.object({
   BREVO_API_KEY: z.string().trim().optional().default(""),
   BREVO_SENDER_EMAIL: z.string().trim().optional().default(""),
   BREVO_SENDER_NAME: z.string().trim().optional().default("IDEATE & INNOVATE"),
+  CLOUDINARY_CLOUD_NAME: z.string().trim().optional().default(""),
+  CLOUDINARY_API_KEY: z.string().trim().optional().default(""),
+  CLOUDINARY_API_SECRET: z.string().trim().optional().default(""),
   AURELITH_WEBSITE_URL: z.string().trim().optional().default(""),
   AURELIAN_COMMUNITY_URL: z.string().trim().optional().default(""),
 });
@@ -40,6 +43,9 @@ export type CanonicalEnv = {
   brevoApiKey: string;
   brevoSenderEmail: string;
   brevoSenderName: string;
+  cloudinaryCloudName: string;
+  cloudinaryApiKey: string;
+  cloudinaryApiSecret: string;
   aurelithWebsiteUrl: string;
   aurelianCommunityUrl: string;
 };
@@ -100,6 +106,9 @@ export function getCanonicalEnv(envSource: Record<string, string | undefined> = 
     brevoApiKey: parsed.BREVO_API_KEY,
     brevoSenderEmail: parsed.BREVO_SENDER_EMAIL,
     brevoSenderName: parsed.BREVO_SENDER_NAME || "IDEATE & INNOVATE",
+    cloudinaryCloudName: parsed.CLOUDINARY_CLOUD_NAME,
+    cloudinaryApiKey: parsed.CLOUDINARY_API_KEY,
+    cloudinaryApiSecret: parsed.CLOUDINARY_API_SECRET,
     aurelithWebsiteUrl: parsed.AURELITH_WEBSITE_URL,
     aurelianCommunityUrl: parsed.AURELIAN_COMMUNITY_URL,
   };
