@@ -1,13 +1,28 @@
 import crypto from "node:crypto";
 
 const SENSITIVE_KEY_PATTERN =
-  /password|secret|token|otp|verification[_-]?code|code[_-]?hash|authorization|cookie|api[_-]?key|service[_-]?role|private[_-]?key/i;
+  /password|secret|token|otp|verification[_-]?code|code[_-]?hash|authorization|cookie|[a-z0-9_-]*key|service[_-]?role|private[_-]?key|nin|bvn|card|cvv|pin|access_code|refresh_token/i;
+
 
 export type LogSeverity = "info" | "warn" | "error";
 
 export function createCorrelationId(): string {
   return crypto.randomUUID();
 }
+
+export function maskEmail(email: string | null | undefined): string {
+  if (!email || !email.includes("@")) return "[REDACTED_EMAIL]";
+  const [local, domain] = email.split("@");
+  if (local.length <= 1) return `*@${domain}`;
+  return `${local[0]}***${local[local.length - 1]}@${domain}`;
+}
+
+export function maskPhone(phone: string | null | undefined): string {
+  if (!phone || phone.length < 4) return "[REDACTED_PHONE]";
+  const prefixLen = phone.startsWith("+") ? 5 : 4;
+  return `${phone.slice(0, prefixLen)}****${phone.slice(-4)}`;
+}
+
 
 export function sanitizeAuditMetadata(value: unknown, depth = 0): unknown {
   if (depth > 5) return "[Truncated]";
@@ -34,6 +49,8 @@ export function sanitizeAuditMetadata(value: unknown, depth = 0): unknown {
   }
   return String(value);
 }
+
+export const sanitizeLogPayload = sanitizeAuditMetadata;
 
 export function logStructuredEvent(input: {
   severity: LogSeverity;

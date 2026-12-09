@@ -65,6 +65,8 @@ import ProgramsAdmin from "./admin/ProgramsAdmin";
 import SiteAdmin from "./admin/SiteAdmin";
 import SiteContentV2Admin from "./admin/SiteContentV2Admin";
 import SpeakersAdmin from "./admin/SpeakersAdmin";
+import CommunicationsDeliveriesAdmin from "./admin/CommunicationsDeliveriesAdmin";
+import CommunicationsTemplatesAdmin from "./admin/CommunicationsTemplatesAdmin";
 import { MailComposer } from "../components/mail-composer/MailComposer";
 import { renderTemplatePreview } from "../components/mail-composer/email";
 import { ComposerPopup, EMAIL_BRANDING, useAdminMailServices } from "../components/mail-composer/useAdminMail";
@@ -537,6 +539,30 @@ function ScopedModuleRoadmap({
 
 function Dashboard() {
   const { data, isLoading, refetch } = trpc.admin.stats.useQuery();
+  const [commTelemetry, setCommTelemetry] = useState<{
+    totalQueued: number;
+    totalDelivered: number;
+    totalFailed: number;
+    deadLetterJobs: number;
+    deliverySuccessRate: number;
+    averageProviderLatencyMs: number;
+  } | null>(null);
+
+  useEffect(() => {
+    let active = true;
+    fetch("/api/admin/communications/telemetry", { credentials: "include" })
+      .then(res => (res.ok ? res.json() : null))
+      .then(payload => {
+        if (active && payload?.ok && payload.telemetry) {
+          setCommTelemetry(payload.telemetry);
+        }
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, []);
+
   if (isLoading) return <Loading text="Loading statistics…" />;
   const stats = [
     ["Total registrations", data?.total || 0, "ii-text"],
@@ -568,6 +594,57 @@ function Dashboard() {
           </div>
         ))}
       </div>
+
+      {/* Communications & Outbox Reliability Telemetry */}
+      <div className="mt-8 rounded-2xl border border-[var(--ii-border)] bg-[var(--ii-surface-subtle)] p-6">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <div className="ii-text-accent text-xs font-semibold uppercase tracking-wider">
+              System Telemetry
+            </div>
+            <h2 className="ii-heading font-display mt-1 text-base font-semibold">
+              Communications &amp; Durable Outbox Engine
+            </h2>
+          </div>
+          {commTelemetry && commTelemetry.deadLetterJobs > 0 && (
+            <div className="flex items-center gap-2 rounded-xl border border-rose-500/30 bg-rose-500/10 px-3 py-1.5 text-xs font-semibold text-rose-600 dark:text-rose-400">
+              <span className="h-2 w-2 rounded-full bg-rose-500 animate-ping" />
+              <span>{commTelemetry.deadLetterJobs} Dead-Letter Job{commTelemetry.deadLetterJobs === 1 ? "" : "s"} Alert</span>
+            </div>
+          )}
+        </div>
+        <div className="mt-5 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          <div className="glass rounded-xl p-4">
+            <div className="ii-text-subtle text-xs uppercase tracking-wide">Delivery Success Rate</div>
+            <div className="font-display mt-2 text-2xl font-bold text-emerald-700 dark:text-emerald-200">
+              {commTelemetry ? `${commTelemetry.deliverySuccessRate}%` : "—"}
+            </div>
+            <div className="ii-text-subtle mt-1 text-xs">Brevo webhook verified</div>
+          </div>
+          <div className="glass rounded-xl p-4">
+            <div className="ii-text-subtle text-xs uppercase tracking-wide">Delivered Messages</div>
+            <div className="font-display mt-2 text-2xl font-bold ii-text">
+              {commTelemetry?.totalDelivered ?? 0}
+            </div>
+            <div className="ii-text-subtle mt-1 text-xs">Delivered to recipient inbox</div>
+          </div>
+          <div className="glass rounded-xl p-4">
+            <div className="ii-text-subtle text-xs uppercase tracking-wide">Outbox Processing / Queued</div>
+            <div className="font-display mt-2 text-2xl font-bold text-sky-700 dark:text-sky-200">
+              {commTelemetry?.totalQueued ?? 0}
+            </div>
+            <div className="ii-text-subtle mt-1 text-xs">Atomic lease claims</div>
+          </div>
+          <div className="glass rounded-xl p-4">
+            <div className="ii-text-subtle text-xs uppercase tracking-wide">Dead-Letter / Failed</div>
+            <div className={`font-display mt-2 text-2xl font-bold ${(commTelemetry?.deadLetterJobs ?? 0) > 0 ? "text-rose-700 dark:text-rose-200" : "ii-text-subtle"}`}>
+              {(commTelemetry?.deadLetterJobs ?? 0) + (commTelemetry?.totalFailed ?? 0)}
+            </div>
+            <div className="ii-text-subtle mt-1 text-xs">Exhausted retry budget</div>
+          </div>
+        </div>
+      </div>
+
       <div className="mt-6 grid gap-6 lg:grid-cols-3">
         <Breakdown title="Registrations by country" data={data?.byCountry} />
         <Breakdown title="Registrations by class / level" data={data?.byClass} />
@@ -576,6 +653,7 @@ function Dashboard() {
     </div>
   );
 }
+
 
 function Breakdown({ title, data }: { title: string; data?: { name: string; value: number }[] }) {
   return (
@@ -736,7 +814,7 @@ function Requests() {
 }
 
 function EmailSettings() {
-  const [section, setSection] = useState<"setup" | "acceptance" | "general" | "reminders" | "logs">("setup");
+  const [section, setSection] = useState<"setup" | "templates" | "deliveries" | "acceptance" | "general" | "reminders" | "logs">("setup");
   const q = trpc.admin.config.useQuery();
   const logs = trpc.admin.logs.useQuery({ limit: 50 });
   const saveTemplate = trpc.admin.saveTemplate.useMutation({ onSuccess: () => q.refetch() });
@@ -786,7 +864,15 @@ function EmailSettings() {
     localStorage.setItem(GENERAL_RECIPIENTS, JSON.stringify(selected));
   }, [selected]);
 
-  const tabs = [["setup", "Email setup"], ["acceptance", "Acceptance email"], ["general", "General email"], ["reminders", "Reminders"], ["logs", "Email log"]];
+  const tabs = [
+    ["setup", "Email setup"],
+    ["templates", "Templates & Preview"],
+    ["deliveries", "Deliveries & Outbox"],
+    ["acceptance", "Acceptance email"],
+    ["general", "General email"],
+    ["reminders", "Reminders"],
+    ["logs", "Email log"],
+  ];
 
   return (
     <div>
@@ -799,6 +885,8 @@ function EmailSettings() {
         ))}
       </div>
       {feedback && <div className="ii-status-info mt-5 rounded-xl border px-4 py-3 text-sm">{feedback}</div>}
+      {section === "templates" && <CommunicationsTemplatesAdmin />}
+      {section === "deliveries" && <CommunicationsDeliveriesAdmin />}
       {section === "setup" && (
         <div className="mt-6 grid gap-6 xl:grid-cols-2">
           <Panel title="Sender settings" icon={<Settings className="ii-text-accent h-5 w-5" />}>
