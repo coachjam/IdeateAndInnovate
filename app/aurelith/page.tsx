@@ -27,21 +27,21 @@ export default async function AurelithPage() {
 
   return (
     <PageShell>
-      <article className="py-10 sm:py-14">
-        <div className="ii-text-accent text-xs font-semibold uppercase tracking-[.18em]">
+      <article className="py-6 sm:py-14">
+        <div className="ii-text-accent text-[11px] font-semibold uppercase tracking-[.18em] sm:text-xs">
           Organising Entity
         </div>
-        <h1 className="ii-heading font-display mt-3 text-4xl font-semibold tracking-tight sm:text-5xl">
+        <h1 className="ii-heading font-display mt-2.5 text-2xl font-semibold tracking-tight sm:mt-3 sm:text-4xl lg:text-5xl">
           Organised by Aurelith
         </h1>
-        <p className="ii-text-muted mt-5 max-w-2xl text-base leading-7">
+        <p className="ii-text-muted mt-3 max-w-2xl text-sm leading-7 sm:mt-5 sm:text-base">
           IDEATE &amp; INNOVATE is conceived, structured, and operated by Aurelith — a learning and technology ecosystem committed to cultivating durable excellence in young builders.
         </p>
 
-        <div className="mt-10 grid gap-5 sm:grid-cols-2">
-          <div className="glass rounded-3xl p-6 sm:p-8">
+        <div className="mt-7 grid gap-5 sm:mt-10 sm:grid-cols-2">
+          <div className="glass rounded-3xl p-5 sm:p-8">
             <Sparkles className="ii-text-accent h-6 w-6" aria-hidden="true" />
-            <h2 className="ii-heading font-display mt-4 text-2xl font-semibold">
+            <h2 className="ii-heading font-display mt-3.5 text-xl font-semibold sm:mt-4 sm:text-2xl">
               The meaning behind the name
             </h2>
             <p className="ii-text-muted mt-3 text-sm leading-7">

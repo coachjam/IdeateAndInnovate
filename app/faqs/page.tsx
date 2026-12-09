@@ -19,15 +19,15 @@ export default async function FaqsPage() {
 
   return (
     <PageShell>
-      <section className="py-10 sm:py-14">
+      <section className="py-6 sm:py-14">
         <div className="max-w-2xl">
-          <div className="ii-text-accent text-xs font-semibold uppercase tracking-[.18em]">
+          <div className="ii-text-accent text-[11px] font-semibold uppercase tracking-[.18em] sm:text-xs">
             Help &amp; Clarity
           </div>
-          <h1 className="ii-heading font-display mt-3 text-4xl font-semibold tracking-tight sm:text-5xl">
+          <h1 className="ii-heading font-display mt-2.5 text-2xl font-semibold tracking-tight sm:mt-3 sm:text-4xl lg:text-5xl">
             Frequently Asked Questions
           </h1>
-          <p className="ii-text-muted mt-4 text-base leading-7">
+          <p className="ii-text-muted mt-3 text-sm leading-7 sm:mt-4 sm:text-base">
             Answers about joining cohorts, eligibility, attendance verification, certificates, partnerships, and the Aurelian Community.
           </p>
         </div>

@@ -142,18 +142,18 @@ export default async function HomePage() {
   return (
     <PageShell>
       {/* Hero Section */}
-      <section className="mx-auto flex min-h-[68vh] max-w-3xl flex-col items-center justify-center py-14 text-center">
-        <h1 className="ii-heading font-display text-4xl font-semibold leading-[1.06] tracking-tight sm:text-6xl">
+      <section className="mx-auto flex min-h-[56vh] max-w-3xl flex-col items-center justify-center py-8 text-center sm:min-h-[68vh] sm:py-14">
+        <h1 className="ii-heading font-display text-3xl font-semibold leading-[1.08] tracking-tight sm:text-5xl lg:text-6xl">
           {siteSettings.heroHeadline || "Learn. Build. Innovate."}
         </h1>
-        <p className="ii-text-muted mt-6 max-w-2xl text-base leading-7">
+        <p className="ii-text-muted mt-4 max-w-2xl text-sm leading-relaxed sm:mt-6 sm:text-base sm:leading-7">
           {siteSettings.heroSubheadline ||
             "IDEATE & INNOVATE — organised by Aurelith. A youth innovation and learning platform helping secondary-school students and young creatives learn technology, build projects, and ship real ideas."}
         </p>
-        <div className="mt-8 flex flex-wrap items-center justify-center gap-3">
+        <div className="mt-6 flex w-full flex-col items-stretch justify-center gap-3 sm:mt-8 sm:w-auto sm:flex-row sm:flex-wrap sm:items-center">
           <Link
             href="/cohorts"
-            className="ii-btn-primary inline-flex items-center gap-2 rounded-xl px-7 py-3.5 text-sm font-semibold active:scale-[.98]"
+            className="ii-btn-primary inline-flex items-center justify-center gap-2 rounded-xl px-6 py-3 text-xs font-semibold active:scale-[.98] sm:px-7 sm:py-3.5 sm:text-sm"
           >
             <Compass className="h-4 w-4" aria-hidden="true" />
             <span>Explore Cohorts</span>
@@ -161,7 +161,7 @@ export default async function HomePage() {
           </Link>
           <Link
             href="/partner"
-            className="ii-btn-secondary inline-flex items-center gap-2 rounded-xl px-6 py-3.5 text-sm font-semibold"
+            className="ii-btn-secondary inline-flex items-center justify-center gap-2 rounded-xl px-6 py-3 text-xs font-semibold sm:py-3.5 sm:text-sm"
           >
             <Handshake className="h-4 w-4" aria-hidden="true" />
             <span>Partner With Us</span>
@@ -173,32 +173,32 @@ export default async function HomePage() {
       </section>
 
       {/* About I&I Overview */}
-      <section className="py-10">
-        <div className="glass rounded-3xl p-6 sm:p-10">
+      <section className="py-7 sm:py-10">
+        <div className="glass rounded-3xl p-5 sm:p-10">
           <div className="flex flex-col justify-between gap-6 lg:flex-row lg:items-center">
             <div className="max-w-2xl">
               <div className="ii-text-accent text-xs font-semibold uppercase tracking-[.18em]">
                 About Ideate &amp; Innovate · Organised by Aurelith
               </div>
-              <h2 className="ii-heading font-display mt-3 text-2xl font-semibold sm:text-3xl">
+              <h2 className="ii-heading font-display mt-2.5 text-xl font-semibold sm:mt-3 sm:text-3xl">
                 Built to bridge curiosity and real-world creation.
               </h2>
-              <p className="ii-text-muted mt-3 text-sm leading-7">
+              <p className="ii-text-muted mt-2.5 text-xs leading-6 sm:mt-3 sm:text-sm sm:leading-7">
                 {siteSettings.aboutShortText ||
                   "IDEATE & INNOVATE brings secondary-school students and young creatives together across structured learning cohorts, mentorship sessions, and builder workshops powered by Aurelith."}
               </p>
             </div>
-            <div className="flex shrink-0 flex-wrap gap-3">
+            <div className="flex shrink-0 flex-wrap gap-2.5 sm:gap-3">
               <Link
                 href="/about"
-                className="ii-btn-secondary inline-flex items-center gap-2 rounded-xl px-5 py-3 text-sm font-semibold"
+                className="ii-btn-secondary inline-flex items-center gap-2 rounded-xl px-4 py-2.5 text-xs font-semibold sm:px-5 sm:py-3 sm:text-sm"
               >
                 <span>About I&amp;I</span>
                 <ArrowRight className="h-4 w-4" aria-hidden="true" />
               </Link>
               <Link
                 href="/aurelith"
-                className="ii-btn-secondary inline-flex items-center gap-2 rounded-xl px-5 py-3 text-sm font-semibold"
+                className="ii-btn-secondary inline-flex items-center gap-2 rounded-xl px-4 py-2.5 text-xs font-semibold sm:px-5 sm:py-3 sm:text-sm"
               >
                 <Sparkles className="h-4 w-4" aria-hidden="true" />
                 <span>About Aurelith</span>
@@ -208,7 +208,7 @@ export default async function HomePage() {
                   href={aurelithWebsiteUrl}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="ii-btn-primary inline-flex items-center gap-2 rounded-xl px-5 py-3 text-sm font-semibold"
+                  className="ii-btn-primary inline-flex items-center gap-2 rounded-xl px-4 py-2.5 text-xs font-semibold sm:px-5 sm:py-3 sm:text-sm"
                 >
                   <span>Visit Aurelith</span>
                   <ExternalLink className="h-4 w-4" aria-hidden="true" />
@@ -220,11 +220,11 @@ export default async function HomePage() {
       </section>
 
       {/* Value Pillars: Imagine · Create · Innovate */}
-      <section className="py-10">
+      <section className="py-7 sm:py-10">
         <div className="ii-text-accent text-xs font-semibold uppercase tracking-[.18em]">
           Core Pillars
         </div>
-        <h2 className="ii-heading font-display mt-2 text-3xl font-semibold tracking-tight">
+        <h2 className="ii-heading font-display mt-2 text-2xl font-semibold tracking-tight sm:text-3xl">
           Imagine · Create · Innovate
         </h2>
         <div className="mt-6 grid gap-5 sm:grid-cols-3">
@@ -246,13 +246,13 @@ export default async function HomePage() {
       </section>
 
       {/* Explore Cohorts */}
-      <section id="cohorts" className="py-10">
+      <section id="cohorts" className="py-7 sm:py-10">
         <div className="flex flex-col justify-between gap-2 sm:flex-row sm:items-end">
           <div>
             <div className="ii-text-accent text-xs font-semibold uppercase tracking-[.18em]">
               Cohorts
             </div>
-            <h2 className="ii-heading font-display mt-2 text-3xl font-semibold tracking-tight">
+            <h2 className="ii-heading font-display mt-2 text-2xl font-semibold tracking-tight sm:text-3xl">
               {featuredCard ? "Featured cohort" : "Explore cohorts"}
             </h2>
           </div>
@@ -273,7 +273,7 @@ export default async function HomePage() {
             ))}
           </div>
         ) : (
-          <div className="glass mt-6 rounded-3xl p-8 text-sm ii-text-muted">
+          <div className="glass mt-6 rounded-3xl p-6 text-sm ii-text-muted sm:p-8">
             No public cohorts are published yet — check back soon or{" "}
             <Link href="/contact" className="ii-text-accent underline">
               contact the team
@@ -284,11 +284,11 @@ export default async function HomePage() {
       </section>
 
       {/* Who I&I Is For */}
-      <section className="py-10">
+      <section className="py-7 sm:py-10">
         <div className="ii-text-accent text-xs font-semibold uppercase tracking-[.18em]">
           Community &amp; Audience
         </div>
-        <h2 className="ii-heading font-display mt-2 text-3xl font-semibold tracking-tight">
+        <h2 className="ii-heading font-display mt-2 text-2xl font-semibold tracking-tight sm:text-3xl">
           Who I&amp;I is built for
         </h2>
         <div className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
@@ -304,11 +304,11 @@ export default async function HomePage() {
       </section>
 
       {/* Approach Timeline */}
-      <section className="py-10">
+      <section className="py-7 sm:py-10">
         <div className="ii-text-accent text-xs font-semibold uppercase tracking-[.18em]">
           How It Works
         </div>
-        <h2 className="ii-heading font-display mt-2 text-3xl font-semibold tracking-tight">
+        <h2 className="ii-heading font-display mt-2 text-2xl font-semibold tracking-tight sm:text-3xl">
           Discover → Participate → Experiment → Grow
         </h2>
         <div className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">

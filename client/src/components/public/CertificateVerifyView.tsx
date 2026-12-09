@@ -98,31 +98,31 @@ export function CertificateVerifyView({
   };
 
   return (
-    <section className="py-8 sm:py-12">
+    <section className="py-6 sm:py-12">
       <Link
         href="/cohorts"
-        className="ii-text-subtle inline-flex items-center gap-2 text-sm transition hover:text-[var(--ii-ink)]"
+        className="ii-text-subtle inline-flex items-center gap-2 text-xs transition hover:text-[var(--ii-ink)] sm:text-sm"
       >
         <ArrowLeft className="h-4 w-4" aria-hidden="true" />
         <span>All cohorts</span>
       </Link>
 
-      <div className="mt-6 max-w-2xl">
-        <div className="ii-text-accent text-xs font-semibold uppercase tracking-[.2em]">
+      <div className="mt-5 max-w-2xl sm:mt-6">
+        <div className="ii-text-accent text-[11px] font-semibold uppercase tracking-[.2em] sm:text-xs">
           Aurelith · Public Credential Verification
         </div>
-        <h1 className="ii-heading font-display mt-2 text-3xl font-semibold leading-tight tracking-tight sm:text-4xl">
+        <h1 className="ii-heading font-display mt-2 text-2xl font-semibold leading-tight tracking-tight sm:text-4xl">
           Verify an IDEATE &amp; INNOVATE Certificate
         </h1>
-        <p className="ii-text-muted mt-3 text-sm leading-6">
+        <p className="ii-text-muted mt-2.5 text-xs leading-6 sm:mt-3 sm:text-sm">
           Confirm the authenticity and live status of any IDEATE &amp; INNOVATE
           credential issued by Aurelith using either the Cohort and last 6+ characters
           or the full Certificate ID.
         </p>
       </div>
 
-      <div className="mt-8 grid gap-8 lg:grid-cols-[minmax(0,440px)_1fr] lg:items-start">
-        <form onSubmit={handleVerify} className="glass rounded-3xl p-6 space-y-5">
+      <div className="mt-6 grid gap-6 sm:mt-8 sm:gap-8 lg:grid-cols-[minmax(0,440px)_1fr] lg:items-start">
+        <form onSubmit={handleVerify} className="glass min-w-0 space-y-4 rounded-3xl p-4 sm:space-y-5 sm:p-6">
           <div className="ii-surface-subtle ii-border grid grid-cols-2 gap-1 rounded-xl border p-1">
             <button
               type="button"
@@ -130,7 +130,7 @@ export function CertificateVerifyView({
                 setMode("cohort_suffix");
                 setErrorMessage("");
               }}
-              className={`whitespace-nowrap rounded-lg px-3 py-2 text-xs font-semibold transition ${
+              className={`rounded-lg px-2 py-2 text-[11px] font-semibold transition sm:px-3 sm:text-xs ${
                 mode === "cohort_suffix" ? "ii-btn-primary" : "ii-text-muted"
               }`}
             >
@@ -142,7 +142,7 @@ export function CertificateVerifyView({
                 setMode("full_id");
                 setErrorMessage("");
               }}
-              className={`whitespace-nowrap rounded-lg px-3 py-2 text-xs font-semibold transition ${
+              className={`rounded-lg px-2 py-2 text-[11px] font-semibold transition sm:px-3 sm:text-xs ${
                 mode === "full_id" ? "ii-btn-primary" : "ii-text-muted"
               }`}
             >
@@ -152,12 +152,12 @@ export function CertificateVerifyView({
 
           {mode === "cohort_suffix" ? (
             <>
-              <label className="ii-text-muted block text-sm font-medium">
+              <label className="ii-text-muted block min-w-0 text-xs font-medium sm:text-sm">
                 Cohort <span className="ii-text-accent">*</span>
                 <select
                   value={selectedCohort}
                   onChange={e => setSelectedCohort(e.target.value)}
-                  className="ii-input mt-2 w-full rounded-xl px-4 py-3 text-sm"
+                  className="ii-input mt-1.5 w-full min-w-0 max-w-full rounded-xl px-3.5 py-2.5 text-xs sm:mt-2 sm:px-4 sm:py-3 sm:text-sm"
                   required
                 >
                   {cohorts.length === 0 && (
@@ -171,7 +171,7 @@ export function CertificateVerifyView({
                 </select>
               </label>
 
-              <label className="ii-text-muted block text-sm font-medium">
+              <label className="ii-text-muted block min-w-0 text-xs font-medium sm:text-sm">
                 Last 6+ Characters of Certificate ID{" "}
                 <span className="ii-text-accent">*</span>
                 <input
@@ -181,7 +181,7 @@ export function CertificateVerifyView({
                   value={suffix}
                   onChange={e => setSuffix(e.target.value.toUpperCase())}
                   placeholder="e.g. 2C1D0E"
-                  className="ii-input mt-2 w-full rounded-xl px-4 py-3 font-mono text-sm uppercase tracking-wider"
+                  className="ii-input mt-1.5 w-full min-w-0 max-w-full rounded-xl px-3.5 py-2.5 font-mono text-xs uppercase tracking-wider sm:mt-2 sm:px-4 sm:py-3 sm:text-sm"
                 />
                 <span className="ii-text-subtle mt-1.5 block text-xs font-normal">
                   Minimum 6 characters required for unambiguous cohort lookup.
@@ -189,7 +189,7 @@ export function CertificateVerifyView({
               </label>
             </>
           ) : (
-            <label className="ii-text-muted block text-sm font-medium">
+            <label className="ii-text-muted block min-w-0 text-xs font-medium sm:text-sm">
               Full Certificate ID <span className="ii-text-accent">*</span>
               <input
                 type="text"
@@ -197,8 +197,8 @@ export function CertificateVerifyView({
                 minLength={6}
                 value={fullId}
                 onChange={e => setFullId(e.target.value.toUpperCase())}
-                placeholder="e.g. II-1.0-4A9B2C1D0E"
-                className="ii-input mt-2 w-full rounded-xl px-4 py-3 font-mono text-sm uppercase tracking-wider"
+                placeholder="e.g. II-1.0-4A9B2C1D"
+                className="ii-input mt-1.5 w-full min-w-0 max-w-full rounded-xl px-3.5 py-2.5 font-mono text-xs uppercase tracking-wider sm:mt-2 sm:px-4 sm:py-3 sm:text-sm"
               />
             </label>
           )}
@@ -215,7 +215,7 @@ export function CertificateVerifyView({
           <button
             type="submit"
             disabled={submitting}
-            className="ii-btn-primary inline-flex w-full items-center justify-center gap-2 whitespace-nowrap rounded-xl px-5 py-3 text-sm font-semibold transition disabled:opacity-50"
+            className="ii-btn-primary inline-flex w-full items-center justify-center gap-2 rounded-xl px-5 py-3 text-xs font-semibold transition disabled:opacity-50 sm:text-sm"
           >
             {submitting ? (
               <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
@@ -237,7 +237,7 @@ export function CertificateVerifyView({
           </div>
         </form>
 
-        <div className="glass rounded-3xl p-6 sm:p-8">
+        <div className="glass min-w-0 rounded-3xl p-4 sm:p-8">
           {searched && result ? (
             <div className="space-y-6">
               {result.status === "issued" && (

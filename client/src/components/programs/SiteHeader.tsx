@@ -18,7 +18,7 @@ export async function PageShell({
   const aurelianCommunityUrl = normalizeExternalUrl(settings?.aurelianCommunityUrl);
 
   return (
-    <main className="ii-page-shell grid-lines relative min-h-screen overflow-hidden">
+    <main className="ii-page-shell grid-lines relative min-h-screen overflow-x-clip">
       <div
         aria-hidden="true"
         className="pointer-events-none fixed inset-0 z-0 bg-[radial-gradient(circle_at_14%_0%,rgba(206,218,255,0.45),transparent_42%),radial-gradient(circle_at_86%_78%,rgba(175,196,255,0.28),transparent_46%)] dark:bg-[radial-gradient(circle_at_14%_0%,rgba(206,218,255,0.14),transparent_40%),radial-gradient(circle_at_86%_78%,rgba(7,59,187,0.26),transparent_44%)]"

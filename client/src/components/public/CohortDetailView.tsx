@@ -608,10 +608,10 @@ export function CohortDetailView({
   };
 
   return (
-    <article className="py-8 sm:py-12">
+    <article className="py-6 sm:py-12">
       <Link
         href={backHref}
-        className="ii-text-subtle inline-flex items-center gap-2 text-sm transition hover:text-[var(--ii-ink)]"
+        className="ii-text-subtle inline-flex items-center gap-2 text-xs transition hover:text-[var(--ii-ink)] sm:text-sm"
       >
         <ArrowLeft className="h-4 w-4" aria-hidden="true" />
         <span>{backLabel}</span>
@@ -625,7 +625,7 @@ export function CohortDetailView({
         />
       )}
 
-      <div className="mt-6 flex flex-wrap items-center gap-2.5 text-[11px] font-semibold uppercase tracking-[.16em]">
+      <div className="mt-5 flex flex-wrap items-center gap-2 text-[11px] font-semibold uppercase tracking-[.16em] sm:mt-6 sm:gap-2.5">
         <span className={`rounded-md border px-2.5 py-1 ${statusClass}`}>
           {statusLabel}
         </span>
@@ -637,15 +637,15 @@ export function CohortDetailView({
         )}
       </div>
 
-      <h1 className="ii-heading font-display mt-3 text-4xl font-semibold leading-tight tracking-tight sm:text-5xl">
+      <h1 className="ii-heading font-display mt-3 text-2xl font-semibold leading-tight tracking-tight sm:text-4xl lg:text-5xl">
         {cohort.title}
       </h1>
 
       {cohort.theme && (
-        <p className="ii-text-accent mt-2 text-base font-medium">{cohort.theme}</p>
+        <p className="ii-text-accent mt-2 text-sm font-medium sm:text-base">{cohort.theme}</p>
       )}
 
-      <div className="ii-text-muted mt-5 flex flex-wrap gap-x-6 gap-y-2 text-sm">
+      <div className="ii-text-muted mt-4 flex flex-wrap gap-x-5 gap-y-2 text-xs sm:mt-5 sm:gap-x-6 sm:text-sm">
         <div className="flex items-center gap-2">
           <CalendarDays className="ii-text-accent h-4 w-4 shrink-0" aria-hidden="true" />
           <span>{formatInCohortTimezone(cohort.startsAt, cohort.timezone)}</span>

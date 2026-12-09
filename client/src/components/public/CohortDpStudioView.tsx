@@ -97,22 +97,22 @@ export function CohortDpStudioView({
   };
 
   return (
-    <section className="mx-auto max-w-3xl py-8 sm:py-12">
+    <section className="mx-auto max-w-3xl py-6 sm:py-12">
       <Link
         href={backHref}
-        className="ii-text-subtle inline-flex items-center gap-2 text-sm transition hover:text-[var(--ii-ink)]"
+        className="ii-text-subtle inline-flex items-center gap-2 text-xs transition hover:text-[var(--ii-ink)] sm:text-sm"
       >
         <span>{backLabel}</span>
       </Link>
 
-      <div className="mt-6">
-        <div className="ii-text-accent text-xs font-semibold uppercase tracking-[.18em]">
+      <div className="mt-5 sm:mt-6">
+        <div className="ii-text-accent text-[11px] font-semibold uppercase tracking-[.18em] sm:text-xs">
           DP Studio · {state.cohort.editionLabel || state.cohort.slug}
         </div>
-        <h1 className="ii-heading font-display mt-2 text-3xl font-semibold tracking-tight sm:text-4xl">
+        <h1 className="ii-heading font-display mt-2 text-2xl font-semibold tracking-tight sm:text-4xl">
           Official Display Picture (DP) Maker
         </h1>
-        <p className="ii-text-muted mt-2 text-sm leading-6">
+        <p className="ii-text-muted mt-2 text-xs leading-6 sm:text-sm">
           Generate your official branded profile picture for {state.cohort.title} in seconds.
         </p>
       </div>
@@ -192,7 +192,7 @@ export function CohortDpStudioView({
           )}
         </div>
       ) : (
-        <form onSubmit={handleGenerate} className="glass mt-8 rounded-3xl p-6 sm:p-8 space-y-6">
+        <form onSubmit={handleGenerate} className="glass mt-6 space-y-5 overflow-hidden rounded-3xl p-4 sm:mt-8 sm:space-y-6 sm:p-8">
           {error && (
             <div className="ii-status-danger rounded-xl border px-4 py-3 text-xs">
               {error}
@@ -200,7 +200,7 @@ export function CohortDpStudioView({
           )}
 
           {state.cohort.dpAccessPolicy === "registered_only" && (
-            <div className="ii-surface-subtle ii-border rounded-2xl border p-4 space-y-3 text-xs">
+            <div className="ii-surface-subtle ii-border min-w-0 space-y-3 rounded-2xl border p-3.5 text-xs sm:p-4">
               <div className="ii-heading font-semibold">
                 Registered Participant Verification Required
               </div>
@@ -212,22 +212,22 @@ export function CohortDpStudioView({
                   type="email"
                   value={verificationEmail}
                   onChange={e => setVerificationEmail(e.target.value)}
-                  placeholder="Registration Email"
-                  className="ii-input rounded-xl px-3.5 py-2.5 text-xs"
+                  placeholder="Registration email"
+                  className="ii-input w-full min-w-0 max-w-full rounded-xl px-3.5 py-2.5 text-xs"
                 />
                 <input
                   type="text"
                   value={verificationRef}
                   onChange={e => setVerificationRef(e.target.value)}
-                  placeholder="Registration Ref (e.g. II-TEST-9042)"
-                  className="ii-input rounded-xl px-3.5 py-2.5 text-xs uppercase"
+                  placeholder="Ref (e.g. II-1.0-9042)"
+                  className="ii-input w-full min-w-0 max-w-full rounded-xl px-3.5 py-2.5 text-xs uppercase"
                 />
               </div>
             </div>
           )}
 
-          <div>
-            <label className="ii-heading mb-1.5 block text-sm font-semibold">
+          <div className="min-w-0">
+            <label className="ii-heading mb-1.5 block text-xs font-semibold sm:text-sm">
               Preferred Display Name <span className="ii-text-accent">*</span>
             </label>
             <input
@@ -235,7 +235,7 @@ export function CohortDpStudioView({
               value={displayName}
               onChange={e => setDisplayName(e.target.value)}
               placeholder="e.g. Ada Lovelace"
-              className="ii-input w-full rounded-xl px-4 py-3 text-sm"
+              className="ii-input w-full min-w-0 max-w-full rounded-xl px-3.5 py-2.5 text-xs sm:px-4 sm:py-3 sm:text-sm"
               required
               maxLength={60}
             />

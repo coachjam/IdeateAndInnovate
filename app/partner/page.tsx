@@ -45,11 +45,11 @@ export default async function PartnerPage() {
 
   return (
     <PageShell>
-      <section className="mx-auto max-w-2xl py-10 sm:py-14">
-        <h1 className="ii-heading font-display text-4xl font-semibold tracking-tight">
+      <section className="mx-auto max-w-2xl py-6 sm:py-14">
+        <h1 className="ii-heading font-display text-2xl font-semibold tracking-tight sm:text-4xl">
           Partner with us
         </h1>
-        <p className="ii-text-muted mt-3">
+        <p className="ii-text-muted mt-2.5 text-sm leading-relaxed sm:mt-3 sm:text-base">
           Interested in speaking, running a training session, sponsoring an event, or collaborating with IDEATE &amp; INNOVATE? Send your proposal.
         </p>
         <PartnerForm

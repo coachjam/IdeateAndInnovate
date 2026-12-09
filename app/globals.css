@@ -217,7 +217,16 @@ html.light {
 }
 
 * { box-sizing: border-box; }
-html, body, #root { min-height: 100%; }
+html, body, #root {
+  min-height: 100%;
+  max-width: 100%;
+  overflow-x: clip;
+}
+@media (max-width: 639px) {
+  html {
+    font-size: 14px;
+  }
+}
 body {
   margin: 0;
   background: var(--ii-page-bg);
@@ -225,7 +234,11 @@ body {
   color: var(--ii-ink);
   font-family: var(--font-jetbrains-mono), ui-monospace, SFMono-Regular, Menlo, monospace;
 }
-input, select, textarea { font: inherit; }
+input, select, textarea {
+  font: inherit;
+  min-width: 0;
+  max-width: 100%;
+}
 button,
 [type="button"],
 [type="submit"],
@@ -317,6 +330,8 @@ html.light .ii-heading {
   color: var(--ii-ink);
 }
 .glass {
+  min-width: 0;
+  max-width: 100%;
   background: var(--ii-surface-bg);
   border: 1px solid var(--ii-surface-border);
   box-shadow: var(--ii-surface-shadow);
@@ -359,12 +374,24 @@ html.light .ii-btn-secondary {
   color: var(--ii-badge-fg);
 }
 .ii-input {
+  min-width: 0;
+  max-width: 100%;
   background: var(--ii-input-bg);
   border: 1px solid var(--ii-input-border);
   color: var(--ii-input-fg);
 }
+input.ii-input,
+select.ii-input {
+  text-overflow: ellipsis;
+}
 .ii-input::placeholder {
   color: var(--ii-input-placeholder);
+  text-overflow: ellipsis;
+}
+@media (max-width: 639px) {
+  .ii-input::placeholder {
+    font-size: 0.85em;
+  }
 }
 .ii-progress-track {
   background: var(--ii-surface-subtle);

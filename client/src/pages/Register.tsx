@@ -178,7 +178,7 @@ export default function Register({
             </span>
           ))}
         </div>
-        <div className="glass mt-6 rounded-3xl p-6 sm:p-8">
+        <div className="glass mt-6 overflow-hidden rounded-3xl p-4 sm:p-8">
           <RegistrationForm
             onSubmit={submit}
             pending={register.isPending}
@@ -197,9 +197,9 @@ export default function Register({
   }
 
   return (
-    <section className="max-w-2xl py-10 sm:py-14">
-      <h1 className="ii-heading font-display text-4xl font-semibold tracking-tight sm:text-5xl">Register</h1>
-      <div className="mt-8">{body}</div>
+    <section className="max-w-2xl py-6 sm:py-14">
+      <h1 className="ii-heading font-display text-2xl font-semibold tracking-tight sm:text-4xl lg:text-5xl">Register</h1>
+      <div className="mt-6 sm:mt-8">{body}</div>
     </section>
   );
 }

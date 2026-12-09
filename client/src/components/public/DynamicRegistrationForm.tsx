@@ -124,17 +124,17 @@ export function DynamicRegistrationForm({
   };
 
   return (
-    <div className="mx-auto max-w-3xl py-8 sm:py-12">
+    <div className="mx-auto max-w-3xl py-6 sm:py-12">
       <Link
         href={resolvedBackHref}
-        className="ii-text-subtle inline-flex items-center gap-2 text-sm transition hover:text-[var(--ii-ink)]"
+        className="ii-text-subtle inline-flex items-center gap-2 text-xs transition hover:text-[var(--ii-ink)] sm:text-sm"
       >
         <ArrowLeft className="h-4 w-4" aria-hidden="true" />
         <span>{backLabel}</span>
       </Link>
 
-      <div className="mt-5">
-        <div className="flex flex-wrap items-center gap-2.5 text-[11px] font-semibold uppercase tracking-[.16em]">
+      <div className="mt-4 sm:mt-5">
+        <div className="flex flex-wrap items-center gap-2 text-[11px] font-semibold uppercase tracking-[.16em]">
           {cohort.editionLabel && (
             <span className="ii-status-info rounded-md border px-2.5 py-1">
               {cohort.editionLabel}
@@ -148,11 +148,11 @@ export function DynamicRegistrationForm({
           <span className="ii-text-subtle">Form v{formVersion.versionNumber}</span>
         </div>
 
-        <h1 className="ii-heading font-display mt-3 text-3xl font-semibold leading-tight tracking-tight sm:text-4xl">
+        <h1 className="ii-heading font-display mt-3 text-2xl font-semibold leading-tight tracking-tight sm:text-4xl">
           {cohort.title}
         </h1>
         {cohort.theme && (
-          <p className="ii-text-accent mt-2 text-sm font-medium">{cohort.theme}</p>
+          <p className="ii-text-accent mt-2 text-xs font-medium sm:text-sm">{cohort.theme}</p>
         )}
 
         <div className="ii-text-muted mt-4 flex flex-wrap gap-x-5 gap-y-2 text-xs">
@@ -322,8 +322,8 @@ export function DynamicRegistrationForm({
           </div>
         </section>
       ) : (
-        <form onSubmit={handleSubmit} className="glass mt-8 space-y-6 rounded-3xl p-6 sm:p-8">
-          <div className="space-y-5">
+        <form onSubmit={handleSubmit} className="glass mt-6 space-y-5 overflow-hidden rounded-3xl p-4 sm:mt-8 sm:space-y-6 sm:p-8">
+          <div className="min-w-0 space-y-4 sm:space-y-5">
             {fields.map(field => {
               const value = answers[field.fieldKey];
               const inputId = `field-${field.fieldKey}`;
@@ -418,7 +418,7 @@ export function DynamicRegistrationForm({
 
                 if (field.fieldType === "country" && options.length === 0) {
                   return (
-                    <label key={field.id} htmlFor={inputId} className="ii-text-muted block text-sm font-medium">
+                    <label key={field.id} htmlFor={inputId} className="ii-text-muted block min-w-0 text-xs font-medium sm:text-sm">
                       {field.label}
                       {field.isRequired && <span className="ii-text-accent"> *</span>}
                       <input
@@ -428,7 +428,7 @@ export function DynamicRegistrationForm({
                         value={typeof value === "string" ? value : ""}
                         placeholder={field.placeholder || "Country / City"}
                         onChange={e => setFieldValue(field.fieldKey, e.target.value)}
-                        className="ii-input mt-2 w-full rounded-xl px-4 py-3 text-sm"
+                        className="ii-input mt-1.5 w-full min-w-0 max-w-full rounded-xl px-3.5 py-2.5 text-xs sm:mt-2 sm:px-4 sm:py-3 sm:text-sm"
                       />
                       {field.helpText && (
                         <span className="ii-text-subtle mt-1.5 block text-xs font-normal">
@@ -440,7 +440,7 @@ export function DynamicRegistrationForm({
                 }
 
                 return (
-                  <label key={field.id} htmlFor={inputId} className="ii-text-muted block text-sm font-medium">
+                  <label key={field.id} htmlFor={inputId} className="ii-text-muted block min-w-0 text-xs font-medium sm:text-sm">
                     {field.label}
                     {field.isRequired && <span className="ii-text-accent"> *</span>}
                     <select
@@ -448,7 +448,7 @@ export function DynamicRegistrationForm({
                       required={field.isRequired}
                       value={typeof value === "string" ? value : ""}
                       onChange={e => setFieldValue(field.fieldKey, e.target.value)}
-                      className="ii-input mt-2 w-full rounded-xl px-4 py-3 text-sm"
+                      className="ii-input mt-1.5 w-full min-w-0 max-w-full rounded-xl px-3.5 py-2.5 text-xs sm:mt-2 sm:px-4 sm:py-3 sm:text-sm"
                     >
                       <option value="">
                         {field.placeholder || `Select ${field.label}`}
@@ -470,7 +470,7 @@ export function DynamicRegistrationForm({
 
               if (field.fieldType === "textarea") {
                 return (
-                  <label key={field.id} htmlFor={inputId} className="ii-text-muted block text-sm font-medium">
+                  <label key={field.id} htmlFor={inputId} className="ii-text-muted block min-w-0 text-xs font-medium sm:text-sm">
                     {field.label}
                     {field.isRequired && <span className="ii-text-accent"> *</span>}
                     <textarea
@@ -482,7 +482,7 @@ export function DynamicRegistrationForm({
                       placeholder={field.placeholder}
                       value={typeof value === "string" ? value : ""}
                       onChange={e => setFieldValue(field.fieldKey, e.target.value)}
-                      className="ii-input mt-2 w-full rounded-xl px-4 py-3 text-sm"
+                      className="ii-input mt-1.5 w-full min-w-0 max-w-full rounded-xl px-3.5 py-2.5 text-xs sm:mt-2 sm:px-4 sm:py-3 sm:text-sm"
                     />
                     {field.helpText && (
                       <span className="ii-text-subtle mt-1.5 block text-xs font-normal">
@@ -503,7 +503,7 @@ export function DynamicRegistrationForm({
                       : "text";
 
               return (
-                <label key={field.id} htmlFor={inputId} className="ii-text-muted block text-sm font-medium">
+                <label key={field.id} htmlFor={inputId} className="ii-text-muted block min-w-0 text-xs font-medium sm:text-sm">
                   {field.label}
                   {field.isRequired && <span className="ii-text-accent"> *</span>}
                   <input
@@ -515,7 +515,7 @@ export function DynamicRegistrationForm({
                     placeholder={field.placeholder}
                     value={typeof value === "string" ? value : ""}
                     onChange={e => setFieldValue(field.fieldKey, e.target.value)}
-                    className="ii-input mt-2 w-full rounded-xl px-4 py-3 text-sm"
+                    className="ii-input mt-1.5 w-full min-w-0 max-w-full rounded-xl px-3.5 py-2.5 text-xs sm:mt-2 sm:px-4 sm:py-3 sm:text-sm"
                   />
                   {field.helpText && (
                     <span className="ii-text-subtle mt-1.5 block text-xs font-normal">

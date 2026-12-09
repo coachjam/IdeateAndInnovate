@@ -35,20 +35,20 @@ export default function CohortsDirectory({
   }, [cohorts, statusFilter]);
 
   return (
-    <section className="py-10 sm:py-14">
+    <section className="py-6 sm:py-14">
       <div className="max-w-2xl">
-        <div className="ii-text-accent text-xs font-semibold uppercase tracking-[.18em]">
+        <div className="ii-text-accent text-[11px] font-semibold uppercase tracking-[.18em] sm:text-xs">
           Programmes &amp; Editions
         </div>
-        <h1 className="ii-heading font-display mt-3 text-4xl font-semibold tracking-tight sm:text-5xl">
+        <h1 className="ii-heading font-display mt-2.5 text-2xl font-semibold tracking-tight sm:mt-3 sm:text-4xl lg:text-5xl">
           Ideate &amp; Innovate Cohorts
         </h1>
-        <p className="ii-text-muted mt-4 text-base leading-7">
+        <p className="ii-text-muted mt-3 text-sm leading-7 sm:mt-4 sm:text-base">
           Explore active, upcoming, and completed cohort editions — each designed to help secondary-school students and young creatives understand technology, build real projects, and grow through mentorship.
         </p>
       </div>
 
-      <div className="mt-8 flex flex-wrap items-center gap-2" role="tablist" aria-label="Filter cohorts by status">
+      <div className="mt-6 flex flex-wrap items-center gap-2 sm:mt-8" role="tablist" aria-label="Filter cohorts by status">
         {DIRECTORY_TABS.map(tab => {
           const Icon = tab.icon;
           const active = statusFilter === tab.key;
@@ -59,7 +59,7 @@ export default function CohortsDirectory({
               role="tab"
               aria-selected={active}
               onClick={() => setStatusFilter(tab.key)}
-              className={`inline-flex items-center gap-2 rounded-xl px-4 py-2 text-sm font-medium transition ${
+              className={`inline-flex items-center gap-1.5 rounded-xl px-3 py-2 text-xs font-medium transition sm:gap-2 sm:px-4 sm:text-sm ${
                 active ? "ii-btn-primary" : "ii-btn-secondary"
               }`}
             >

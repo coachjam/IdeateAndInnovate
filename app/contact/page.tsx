@@ -28,11 +28,11 @@ export const metadata: Metadata = {
 export default function ContactPage() {
   return (
     <PageShell>
-      <section className="mx-auto max-w-2xl py-10 sm:py-14">
-        <h1 className="ii-heading font-display text-4xl font-semibold tracking-tight">
+      <section className="mx-auto max-w-2xl py-6 sm:py-14">
+        <h1 className="ii-heading font-display text-2xl font-semibold tracking-tight sm:text-4xl">
           Contact us
         </h1>
-        <p className="ii-text-muted mt-3">
+        <p className="ii-text-muted mt-2.5 text-sm leading-relaxed sm:mt-3 sm:text-base">
           Questions about upcoming webinars, community updates, or anything else? Write to us.
         </p>
         <ContactForm />

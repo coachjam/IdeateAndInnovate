@@ -204,30 +204,30 @@ export function CohortAttendanceView({
     : null;
 
   return (
-    <section className="mx-auto max-w-3xl py-8 sm:py-12">
+    <section className="mx-auto max-w-3xl py-6 sm:py-12">
       <Link
         href={backHref}
-        className="ii-text-subtle inline-flex items-center gap-2 text-sm transition hover:text-[var(--ii-ink)]"
+        className="ii-text-subtle inline-flex items-center gap-2 text-xs transition hover:text-[var(--ii-ink)] sm:text-sm"
       >
         <ArrowLeft className="h-4 w-4" aria-hidden="true" />
         <span>{backLabel}</span>
       </Link>
 
-      <div className="mt-6">
-        <div className="ii-text-accent text-xs font-semibold uppercase tracking-[.18em]">
+      <div className="mt-5 sm:mt-6">
+        <div className="ii-text-accent text-[11px] font-semibold uppercase tracking-[.18em] sm:text-xs">
           Self-Service Attendance · {state.cohort.editionLabel || state.cohort.slug}
         </div>
-        <h1 className="ii-heading font-display mt-2 text-3xl font-semibold tracking-tight sm:text-4xl">
+        <h1 className="ii-heading font-display mt-2 text-2xl font-semibold tracking-tight sm:text-4xl">
           {state.cohort.title}
         </h1>
-        <p className="ii-text-muted mt-2 text-sm leading-6">
+        <p className="ii-text-muted mt-2 text-xs leading-6 sm:text-sm">
           Check in to your live cohort session using your accepted registration and a one-time email verification code.
         </p>
       </div>
 
       {/* Closed / Unavailable Sheet */}
       {(!state.attendanceAvailable || !activeSession) && !completed && (
-        <div className="glass mt-8 rounded-3xl p-6 sm:p-8">
+        <div className="glass mt-6 rounded-3xl p-4 sm:mt-8 sm:p-8">
           <div className="flex items-start gap-3.5">
             <Clock className="ii-text-accent mt-0.5 h-6 w-6 shrink-0" aria-hidden="true" />
             <div className="space-y-3">
@@ -359,15 +359,15 @@ export function CohortAttendanceView({
 
           {/* Step 1: Search Accepted Participant */}
           {!selectedCandidate && (
-            <div className="glass rounded-3xl p-6 sm:p-8">
-              <h2 className="ii-heading font-display text-xl font-semibold">
+            <div className="glass rounded-3xl p-4 sm:p-8">
+              <h2 className="ii-heading font-display text-lg font-semibold sm:text-xl">
                 Step 1 — Find your registration
               </h2>
-              <p className="ii-text-muted mt-1 text-sm">
+              <p className="ii-text-muted mt-1 text-xs sm:text-sm">
                 Enter your full name or registration reference to locate your profile.
               </p>
 
-              <div className="relative mt-4">
+              <div className="relative mt-4 min-w-0">
                 <Search
                   className="ii-text-subtle pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2"
                   aria-hidden="true"
@@ -376,8 +376,8 @@ export function CohortAttendanceView({
                   type="text"
                   value={query}
                   onChange={e => setQuery(e.target.value)}
-                  placeholder="Type at least 2 characters of your name or reference…"
-                  className="ii-input w-full rounded-xl py-3 pl-10 pr-4 text-sm"
+                  placeholder="Name or reference (2+ chars)…"
+                  className="ii-input w-full min-w-0 max-w-full rounded-xl py-2.5 pl-10 pr-4 text-xs sm:py-3 sm:text-sm"
                   aria-label="Search participant name or registration reference"
                 />
               </div>
@@ -460,10 +460,10 @@ export function CohortAttendanceView({
 
           {/* Step 2: Request & Verify 6-digit Email OTP */}
           {selectedCandidate && (
-            <div className="glass rounded-3xl p-6 sm:p-8">
+            <div className="glass rounded-3xl p-4 sm:p-8">
               <div className="flex flex-wrap items-start justify-between gap-3">
-                <div>
-                  <h2 className="ii-heading font-display text-xl font-semibold">
+                <div className="min-w-0">
+                  <h2 className="ii-heading font-display text-lg font-semibold sm:text-xl">
                     Step 2 — Verify via email code
                   </h2>
                   <p className="ii-text-muted mt-1 text-sm">

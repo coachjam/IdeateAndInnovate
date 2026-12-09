@@ -90,42 +90,42 @@ export function CertificateRetrieveView({
   };
 
   return (
-    <section className="py-8 sm:py-12">
+    <section className="py-6 sm:py-12">
       <Link
         href={backHref}
-        className="ii-text-subtle inline-flex items-center gap-2 text-sm transition hover:text-[var(--ii-ink)]"
+        className="ii-text-subtle inline-flex items-center gap-2 text-xs transition hover:text-[var(--ii-ink)] sm:text-sm"
       >
         <ArrowLeft className="h-4 w-4" aria-hidden="true" />
         <span>{backLabel}</span>
       </Link>
 
-      <div className="mt-6 max-w-2xl">
-        <div className="ii-text-accent text-xs font-semibold uppercase tracking-[.2em]">
+      <div className="mt-5 max-w-2xl sm:mt-6">
+        <div className="ii-text-accent text-[11px] font-semibold uppercase tracking-[.2em] sm:text-xs">
           {scopedCohort
             ? `${scopedCohort.editionLabel} · Certificate Portal`
             : "Official Credential Retrieval"}
         </div>
-        <h1 className="ii-heading font-display mt-2 text-3xl font-semibold leading-tight tracking-tight sm:text-4xl">
+        <h1 className="ii-heading font-display mt-2 text-2xl font-semibold leading-tight tracking-tight sm:text-4xl">
           {scopedCohort
             ? `Retrieve your ${scopedCohort.title} certificate`
             : "Retrieve your I&I certificate"}
         </h1>
-        <p className="ii-text-muted mt-3 text-sm leading-6">
+        <p className="ii-text-muted mt-2.5 text-xs leading-6 sm:mt-3 sm:text-sm">
           Enter the full name printed on your cohort record together with your unique
           Certificate ID from your issuance email. Name-only search is disabled to
           protect participant records.
         </p>
       </div>
 
-      <div className="mt-8 grid gap-8 lg:grid-cols-[minmax(0,420px)_1fr] lg:items-start">
-        <form onSubmit={handleSubmit} className="glass rounded-3xl p-6 space-y-5">
+      <div className="mt-6 grid gap-6 sm:mt-8 sm:gap-8 lg:grid-cols-[minmax(0,420px)_1fr] lg:items-start">
+        <form onSubmit={handleSubmit} className="glass min-w-0 space-y-4 rounded-3xl p-4 sm:space-y-5 sm:p-6">
           {!scopedCohort && cohorts.length > 0 && (
-            <label className="ii-text-muted block text-sm font-medium">
+            <label className="ii-text-muted block min-w-0 text-xs font-medium sm:text-sm">
               Cohort (optional)
               <select
                 value={cohortSlug}
                 onChange={e => setCohortSlug(e.target.value)}
-                className="ii-input mt-2 w-full rounded-xl px-4 py-3 text-sm"
+                className="ii-input mt-1.5 w-full min-w-0 max-w-full rounded-xl px-3.5 py-2.5 text-xs sm:mt-2 sm:px-4 sm:py-3 sm:text-sm"
               >
                 <option value="">All released cohorts</option>
                 {cohorts.map(c => (
@@ -137,7 +137,7 @@ export function CertificateRetrieveView({
             </label>
           )}
 
-          <label className="ii-text-muted block text-sm font-medium">
+          <label className="ii-text-muted block min-w-0 text-xs font-medium sm:text-sm">
             Full Name <span className="ii-text-accent">*</span>
             <input
               type="text"
@@ -145,20 +145,20 @@ export function CertificateRetrieveView({
               autoComplete="name"
               value={fullName}
               onChange={e => setFullName(e.target.value)}
-              placeholder="e.g. Adaobi Grace Okafor"
-              className="ii-input mt-2 w-full rounded-xl px-4 py-3 text-sm"
+              placeholder="e.g. Adaobi Okafor"
+              className="ii-input mt-1.5 w-full min-w-0 max-w-full rounded-xl px-3.5 py-2.5 text-xs sm:mt-2 sm:px-4 sm:py-3 sm:text-sm"
             />
           </label>
 
-          <label className="ii-text-muted block text-sm font-medium">
+          <label className="ii-text-muted block min-w-0 text-xs font-medium sm:text-sm">
             Unique Certificate ID <span className="ii-text-accent">*</span>
             <input
               type="text"
               required
               value={certificateId}
               onChange={e => setCertificateId(e.target.value.toUpperCase())}
-              placeholder="e.g. II-1.0-4A9B2C1D0E"
-              className="ii-input mt-2 w-full rounded-xl px-4 py-3 font-mono text-sm uppercase tracking-wider"
+              placeholder="e.g. II-1.0-4A9B2C1D"
+              className="ii-input mt-1.5 w-full min-w-0 max-w-full rounded-xl px-3.5 py-2.5 font-mono text-xs uppercase tracking-wider sm:mt-2 sm:px-4 sm:py-3 sm:text-sm"
             />
           </label>
 
@@ -175,7 +175,7 @@ export function CertificateRetrieveView({
           <button
             type="submit"
             disabled={submitting}
-            className="ii-btn-primary inline-flex w-full items-center justify-center gap-2 whitespace-nowrap rounded-xl px-5 py-3 text-sm font-semibold transition disabled:opacity-50"
+            className="ii-btn-primary inline-flex w-full items-center justify-center gap-2 rounded-xl px-5 py-3 text-xs font-semibold transition disabled:opacity-50 sm:text-sm"
           >
             {submitting ? (
               <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
@@ -197,7 +197,7 @@ export function CertificateRetrieveView({
           </div>
         </form>
 
-        <div className="glass rounded-3xl p-6 sm:p-8">
+        <div className="glass min-w-0 rounded-3xl p-4 sm:p-8">
           {matched ? (
             <div className="space-y-6">
               <div className="flex flex-wrap items-start justify-between gap-4">

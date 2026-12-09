@@ -21,13 +21,13 @@ export default function ContactForm() {
   };
 
   return (
-    <div className="mt-8">
+    <div className="mt-6 sm:mt-8">
       {send.isSuccess ? (
         <Thanks title="Message sent!">
           Thanks for reaching out — we'll reply by email.
         </Thanks>
       ) : (
-        <form onSubmit={submit} className="glass relative space-y-4 rounded-3xl p-6 sm:p-8">
+        <form onSubmit={submit} className="glass relative space-y-4 overflow-hidden rounded-3xl p-4 sm:p-8">
           <Honeypot value={f.hp} onChange={v => setF(s => ({ ...s, hp: v }))} />
           <div className="grid gap-4 sm:grid-cols-2">
             <PField label="Name" required autoComplete="name" value={f.name} onChange={set("name")} />

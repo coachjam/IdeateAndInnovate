@@ -21,22 +21,22 @@ export default async function AboutPage() {
 
   return (
     <PageShell>
-      <article className="py-10 sm:py-14">
-        <div className="ii-text-accent text-xs font-semibold uppercase tracking-[.18em]">
+      <article className="py-6 sm:py-14">
+        <div className="ii-text-accent text-[11px] font-semibold uppercase tracking-[.18em] sm:text-xs">
           About Ideate &amp; Innovate
         </div>
-        <h1 className="ii-heading font-display mt-3 text-4xl font-semibold tracking-tight sm:text-5xl">
+        <h1 className="ii-heading font-display mt-2.5 text-2xl font-semibold tracking-tight sm:mt-3 sm:text-4xl lg:text-5xl">
           Learn. Build. Innovate.
         </h1>
-        <p className="ii-text-muted mt-5 max-w-2xl text-base leading-7">
+        <p className="ii-text-muted mt-3 max-w-2xl text-sm leading-7 sm:mt-5 sm:text-base">
           {settings.aboutShortText ||
             "IDEATE & INNOVATE (I&I) is an initiative organised by Aurelith dedicated to helping secondary-school students and young creatives explore technology, strengthen creative thinking, and build real-world projects."}
         </p>
 
-        <div className="mt-10 grid gap-5 sm:grid-cols-2">
-          <div className="glass rounded-3xl p-6 sm:p-8">
+        <div className="mt-7 grid gap-5 sm:mt-10 sm:grid-cols-2">
+          <div className="glass rounded-3xl p-5 sm:p-8">
             <Lightbulb className="ii-text-accent h-6 w-6" aria-hidden="true" />
-            <h2 className="ii-heading font-display mt-4 text-2xl font-semibold">
+            <h2 className="ii-heading font-display mt-3.5 text-xl font-semibold sm:mt-4 sm:text-2xl">
               Our mission
             </h2>
             <p className="ii-text-muted mt-3 text-sm leading-7">
