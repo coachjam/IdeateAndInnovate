@@ -10,7 +10,7 @@ import {
   type IiSiteSettings,
 } from "../../shared/db/schema/ii";
 import { NotFoundError, ValidationError } from "../../shared/errors";
-import { safeHttpUrlSchema } from "../../shared/validation";
+import { normalizeExternalUrl, safeHttpUrlSchema } from "../../shared/validation";
 import type { AdminSessionContext } from "../administration/permissions";
 import { getIiMemoryStore } from "../administration/memoryStore";
 import { recordAuditEvent } from "../audit";
@@ -19,10 +19,18 @@ const optionalHttpUrlSchema = z
   .string()
   .trim()
   .max(700)
-  .refine(value => {
-    if (!value) return true;
-    return safeHttpUrlSchema.safeParse(value).success;
-  }, "Enter a valid http:// or https:// URL.")
+  .transform((value, ctx) => {
+    if (!value) return "";
+    const normalized = normalizeExternalUrl(value);
+    if (!normalized) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        message: "Enter a valid external URL (e.g. https://aurelith.com).",
+      });
+      return z.NEVER;
+    }
+    return normalized;
+  })
   .optional()
   .default("");
 
@@ -57,6 +65,19 @@ export const siteFaqInputSchema = z.object({
   isPublished: z.boolean().optional().default(true),
 });
 
+function sanitizeSocialLinks(
+  links: Array<{ label: string; url: string }> | null | undefined,
+): Array<{ label: string; url: string }> {
+  if (!Array.isArray(links)) return [];
+  return links
+    .map(item => {
+      const normalized = normalizeExternalUrl(item?.url);
+      if (!normalized || !item?.label?.trim()) return null;
+      return { label: item.label.trim(), url: normalized };
+    })
+    .filter((item): item is { label: string; url: string } => Boolean(item));
+}
+
 export async function getSiteSettings(): Promise<IiSiteSettings> {
   const db = await getIiDb();
   const env = getCanonicalEnv();
@@ -65,9 +86,14 @@ export async function getSiteSettings(): Promise<IiSiteSettings> {
     return {
       ...store.siteSettings,
       aurelithWebsiteUrl:
-        store.siteSettings.aurelithWebsiteUrl || env.aurelithWebsiteUrl || "",
+        normalizeExternalUrl(store.siteSettings.aurelithWebsiteUrl) ||
+        normalizeExternalUrl(env.aurelithWebsiteUrl) ||
+        "",
+      aurelithSocialLinks: sanitizeSocialLinks(store.siteSettings.aurelithSocialLinks),
       aurelianCommunityUrl:
-        store.siteSettings.aurelianCommunityUrl || env.aurelianCommunityUrl || "",
+        normalizeExternalUrl(store.siteSettings.aurelianCommunityUrl) ||
+        normalizeExternalUrl(env.aurelianCommunityUrl) ||
+        "",
       supportEmail:
         store.siteSettings.supportEmail || env.brevoSenderEmail || "",
     };
@@ -80,8 +106,8 @@ export async function getSiteSettings(): Promise<IiSiteSettings> {
       .values({
         heroHeadline: "Learn. Build. Innovate.",
         supportEmail: env.brevoSenderEmail || "",
-        aurelithWebsiteUrl: env.aurelithWebsiteUrl || "",
-        aurelianCommunityUrl: env.aurelianCommunityUrl || "",
+        aurelithWebsiteUrl: normalizeExternalUrl(env.aurelithWebsiteUrl) || "",
+        aurelianCommunityUrl: normalizeExternalUrl(env.aurelianCommunityUrl) || "",
       })
       .returning();
     return created;
@@ -89,9 +115,15 @@ export async function getSiteSettings(): Promise<IiSiteSettings> {
 
   return {
     ...row,
-    aurelithWebsiteUrl: row.aurelithWebsiteUrl || env.aurelithWebsiteUrl || "",
+    aurelithWebsiteUrl:
+      normalizeExternalUrl(row.aurelithWebsiteUrl) ||
+      normalizeExternalUrl(env.aurelithWebsiteUrl) ||
+      "",
+    aurelithSocialLinks: sanitizeSocialLinks(row.aurelithSocialLinks),
     aurelianCommunityUrl:
-      row.aurelianCommunityUrl || env.aurelianCommunityUrl || "",
+      normalizeExternalUrl(row.aurelianCommunityUrl) ||
+      normalizeExternalUrl(env.aurelianCommunityUrl) ||
+      "",
     supportEmail: row.supportEmail || env.brevoSenderEmail || "",
   };
 }

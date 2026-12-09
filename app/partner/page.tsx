@@ -1,7 +1,11 @@
 import type { Metadata } from "next";
+import { listPublicCohorts } from "@modules/cohorts/service";
+import { getSiteSettings } from "@modules/content/service";
 import { PageShell } from "@/components/programs/SiteHeader";
 import PartnerForm from "@/pages/Partner";
 import { SITE_NAME, STATIC_PAGES } from "@server/seo";
+
+export const dynamic = "force-dynamic";
 
 const meta = STATIC_PAGES["/partner"];
 
@@ -25,7 +29,20 @@ export const metadata: Metadata = {
   },
 };
 
-export default function PartnerPage() {
+export default async function PartnerPage() {
+  const [cohortItems, settings] = await Promise.all([
+    listPublicCohorts().catch(() => []),
+    getSiteSettings().catch(() => null),
+  ]);
+
+  const cohorts = cohortItems.map(item => ({
+    id: item.cohort.id,
+    slug: item.cohort.slug,
+    title: item.cohort.title,
+    editionLabel: item.cohort.editionLabel,
+    partnershipEnabled: item.config?.partnershipEnabled ?? true,
+  }));
+
   return (
     <PageShell>
       <section className="mx-auto max-w-2xl py-10 sm:py-14">
@@ -35,7 +52,11 @@ export default function PartnerPage() {
         <p className="ii-text-muted mt-3">
           Interested in speaking, running a training session, sponsoring an event, or collaborating with IDEATE &amp; INNOVATE? Send your proposal.
         </p>
-        <PartnerForm />
+        <PartnerForm
+          cohorts={cohorts}
+          minContributionMinor={settings?.defaultMinimumContributionKobo ?? 100000}
+          currency={settings?.defaultCurrency || "NGN"}
+        />
       </section>
     </PageShell>
   );

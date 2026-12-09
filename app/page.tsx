@@ -21,6 +21,7 @@ import { ShareSiteButton } from "@/components/programs/ShareSiteButton";
 import { PageShell } from "@/components/programs/SiteHeader";
 import { getPublicHomeData } from "@server/data/public";
 import { DEFAULT_DESCRIPTION, SITE_NAME } from "@server/seo";
+import { normalizeExternalUrl } from "@src/shared/validation/url";
 
 export const dynamic = "force-dynamic";
 
@@ -132,7 +133,11 @@ export default async function HomePage() {
     .slice(0, 3);
 
   const previewFaqs = faqs.slice(0, 4);
-  const communityLinks = legacyHome.communityLinks ?? [];
+  const aurelithWebsiteUrl = normalizeExternalUrl(siteSettings.aurelithWebsiteUrl);
+  const aurelianCommunityUrl = normalizeExternalUrl(siteSettings.aurelianCommunityUrl);
+  const communityLinks = (legacyHome.communityLinks ?? [])
+    .map(item => ({ ...item, url: normalizeExternalUrl(item.url) }))
+    .filter((item): item is { key: string; label: string; url: string } => Boolean(item.url));
 
   return (
     <PageShell>
@@ -198,6 +203,17 @@ export default async function HomePage() {
                 <Sparkles className="h-4 w-4" aria-hidden="true" />
                 <span>About Aurelith</span>
               </Link>
+              {aurelithWebsiteUrl && (
+                <a
+                  href={aurelithWebsiteUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="ii-btn-primary inline-flex items-center gap-2 rounded-xl px-5 py-3 text-sm font-semibold"
+                >
+                  <span>Visit Aurelith</span>
+                  <ExternalLink className="h-4 w-4" aria-hidden="true" />
+                </a>
+              )}
             </div>
           </div>
         </div>
@@ -311,7 +327,7 @@ export default async function HomePage() {
       </section>
 
       {/* Faces & Community Highlights */}
-      {(faces.length > 0 || communityLinks.length > 0 || siteSettings.aurelianCommunityUrl) && (
+      {(faces.length > 0 || communityLinks.length > 0 || aurelianCommunityUrl) && (
         <section className="py-10">
           <div className="glass rounded-3xl p-6 sm:p-8">
             <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
@@ -326,13 +342,26 @@ export default async function HomePage() {
                   People &amp; ecosystem highlights
                 </h2>
               </div>
-              <Link
-                href="/community"
-                className="ii-text-accent inline-flex items-center gap-1.5 text-sm font-medium hover:underline"
-              >
-                <span>Explore Aurelian Community</span>
-                <ArrowRight className="h-4 w-4" aria-hidden="true" />
-              </Link>
+              <div className="flex flex-wrap items-center gap-4">
+                <Link
+                  href="/community"
+                  className="ii-text-accent inline-flex items-center gap-1.5 text-sm font-medium hover:underline"
+                >
+                  <span>Explore Aurelian Community</span>
+                  <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                </Link>
+                {aurelianCommunityUrl && (
+                  <a
+                    href={aurelianCommunityUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="ii-btn-primary inline-flex items-center gap-2 rounded-xl px-4 py-2 text-xs font-semibold"
+                  >
+                    <span>Join Aurelian Community</span>
+                    <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
+                  </a>
+                )}
+              </div>
             </div>
 
             {faces.length > 0 && (
@@ -367,7 +396,7 @@ export default async function HomePage() {
                     key={linkItem.key}
                     href={linkItem.url}
                     target="_blank"
-                    rel="noreferrer"
+                    rel="noopener noreferrer"
                     className="ii-btn-secondary inline-flex items-center gap-2 rounded-xl px-5 py-3 text-sm font-semibold"
                   >
                     <span>{linkItem.label}</span>

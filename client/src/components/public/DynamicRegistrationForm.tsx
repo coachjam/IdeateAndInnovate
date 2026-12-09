@@ -23,6 +23,7 @@ import type {
   SubmitCohortRegistrationResult,
 } from "@modules/registrations/service";
 import { formatInCohortTimezone } from "@src/shared/validation/timezone";
+import { normalizeExternalUrl } from "@src/shared/validation/url";
 
 export function DynamicRegistrationForm({
   formPayload,
@@ -248,40 +249,45 @@ export function DynamicRegistrationForm({
           </div>
 
           {submitted.status === "accepted" &&
-            (submitted.officialGroupLink || submitted.officialChannelLink) && (
-              <div className="ii-border mt-6 rounded-2xl border p-5">
-                <div className="ii-heading font-display text-sm font-semibold">
-                  Official Cohort Channels
+            (() => {
+              const groupHref = normalizeExternalUrl(submitted.officialGroupLink);
+              const channelHref = normalizeExternalUrl(submitted.officialChannelLink);
+              if (!groupHref && !channelHref) return null;
+              return (
+                <div className="ii-border mt-6 rounded-2xl border p-5">
+                  <div className="ii-heading font-display text-sm font-semibold">
+                    Official Cohort Channels
+                  </div>
+                  <p className="ii-text-muted mt-1 text-xs leading-5">
+                    Join the official cohort spaces below so you do not miss live session links or announcements.
+                  </p>
+                  <div className="mt-4 flex flex-wrap gap-3">
+                    {groupHref && (
+                      <a
+                        href={groupHref}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="ii-btn-primary inline-flex items-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold"
+                      >
+                        <span>Join Official Group</span>
+                        <ExternalLink className="h-4 w-4" aria-hidden="true" />
+                      </a>
+                    )}
+                    {channelHref && (
+                      <a
+                        href={channelHref}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="ii-btn-secondary inline-flex items-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold"
+                      >
+                        <span>Official Cohort Channel</span>
+                        <ExternalLink className="h-4 w-4" aria-hidden="true" />
+                      </a>
+                    )}
+                  </div>
                 </div>
-                <p className="ii-text-muted mt-1 text-xs leading-5">
-                  Join the official cohort spaces below so you do not miss live session links or announcements.
-                </p>
-                <div className="mt-4 flex flex-wrap gap-3">
-                  {submitted.officialGroupLink && (
-                    <a
-                      href={submitted.officialGroupLink}
-                      target="_blank"
-                      rel="noreferrer"
-                      className="ii-btn-primary inline-flex items-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold"
-                    >
-                      <span>Join Official Group</span>
-                      <ExternalLink className="h-4 w-4" aria-hidden="true" />
-                    </a>
-                  )}
-                  {submitted.officialChannelLink && (
-                    <a
-                      href={submitted.officialChannelLink}
-                      target="_blank"
-                      rel="noreferrer"
-                      className="ii-btn-secondary inline-flex items-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold"
-                    >
-                      <span>Official Cohort Channel</span>
-                      <ExternalLink className="h-4 w-4" aria-hidden="true" />
-                    </a>
-                  )}
-                </div>
-              </div>
-            )}
+              );
+            })()}
 
           <div className="mt-6 flex flex-wrap gap-3">
             <Link

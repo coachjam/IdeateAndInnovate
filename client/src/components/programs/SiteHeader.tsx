@@ -1,5 +1,7 @@
+import { ExternalLink } from "lucide-react";
 import Link from "next/link";
 import { getSiteSettings } from "@modules/content/service";
+import { normalizeExternalUrl } from "@src/shared/validation/url";
 import { FloatingLogoBackground } from "@/components/FloatingLogoBackground";
 import { SelectionBar } from "./SelectionBar";
 import { SelectionPaddingShell, SiteHeaderNav } from "./SiteHeaderClient";
@@ -12,6 +14,8 @@ export async function PageShell({
   hideSelectionBar?: boolean;
 }) {
   const settings = await getSiteSettings().catch(() => null);
+  const aurelithWebsiteUrl = normalizeExternalUrl(settings?.aurelithWebsiteUrl);
+  const aurelianCommunityUrl = normalizeExternalUrl(settings?.aurelianCommunityUrl);
 
   return (
     <main className="ii-page-shell grid-lines relative min-h-screen overflow-hidden">
@@ -59,8 +63,34 @@ export async function PageShell({
               <div className="ii-text font-semibold uppercase tracking-[.16em]">Ecosystem</div>
               <ul className="mt-3 space-y-2">
                 <li><Link href="/aurelith" className="transition hover:text-[var(--ii-ink)]">Organised by Aurelith</Link></li>
+                {aurelithWebsiteUrl && (
+                  <li>
+                    <a
+                      href={aurelithWebsiteUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="ii-text-accent inline-flex items-center gap-1 transition hover:underline"
+                    >
+                      <span>Visit Aurelith</span>
+                      <ExternalLink className="h-3 w-3" aria-hidden="true" />
+                    </a>
+                  </li>
+                )}
                 <li><Link href="/community" className="transition hover:text-[var(--ii-ink)]">Aurelian Community</Link></li>
-                <li><Link href="/partner" className="transition hover:text-[var(--ii-ink)]">Partner with us</Link></li>
+                {aurelianCommunityUrl && (
+                  <li>
+                    <a
+                      href={aurelianCommunityUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="ii-text-accent inline-flex items-center gap-1 transition hover:underline"
+                    >
+                      <span>Join Aurelian Community</span>
+                      <ExternalLink className="h-3 w-3" aria-hidden="true" />
+                    </a>
+                  </li>
+                )}
+                <li><Link href="/partner-with-us" className="transition hover:text-[var(--ii-ink)]">Partner with us</Link></li>
                 <li><Link href="/contact" className="transition hover:text-[var(--ii-ink)]">Contact &amp; Support</Link></li>
               </ul>
             </div>

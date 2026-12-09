@@ -1,7 +1,11 @@
 import type { Metadata } from "next";
+import { listPublicCohorts } from "@modules/cohorts/service";
+import { getSiteSettings } from "@modules/content/service";
 import { PageShell } from "@/components/programs/SiteHeader";
 import PartnerStudioView from "@/components/public/PartnerStudioView";
 import { SITE_NAME } from "@server/seo";
+
+export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
   title: `Partner With Us — ${SITE_NAME}`,
@@ -9,7 +13,20 @@ export const metadata: Metadata = {
   alternates: { canonical: "/partner-with-us" },
 };
 
-export default function PartnerWithUsPage() {
+export default async function PartnerWithUsPage() {
+  const [cohortItems, settings] = await Promise.all([
+    listPublicCohorts().catch(() => []),
+    getSiteSettings().catch(() => null),
+  ]);
+
+  const cohorts = cohortItems.map(item => ({
+    id: item.cohort.id,
+    slug: item.cohort.slug,
+    title: item.cohort.title,
+    editionLabel: item.cohort.editionLabel,
+    partnershipEnabled: item.config?.partnershipEnabled ?? true,
+  }));
+
   return (
     <PageShell>
       <div className="mx-auto max-w-4xl px-4 py-12 sm:px-6">
@@ -25,7 +42,11 @@ export default function PartnerWithUsPage() {
           </p>
         </div>
         <div className="mt-10">
-          <PartnerStudioView />
+          <PartnerStudioView
+            cohorts={cohorts}
+            minContributionMinor={settings?.defaultMinimumContributionKobo ?? 100000}
+            currency={settings?.defaultCurrency || "NGN"}
+          />
         </div>
       </div>
     </PageShell>

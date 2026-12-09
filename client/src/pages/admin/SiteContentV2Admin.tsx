@@ -19,6 +19,9 @@ export default function SiteContentV2Admin() {
   const [aboutShortText, setAboutShortText] = useState("");
   const [aurelithWebsiteUrl, setAurelithWebsiteUrl] = useState("");
   const [aurelianCommunityUrl, setAurelianCommunityUrl] = useState("");
+  const [aurelithSocialLinks, setAurelithSocialLinks] = useState<Array<{ label: string; url: string }>>([]);
+  const [newSocialLabel, setNewSocialLabel] = useState("");
+  const [newSocialUrl, setNewSocialUrl] = useState("");
 
   // FAQ form
   const [faqQuestion, setFaqQuestion] = useState("");
@@ -44,6 +47,7 @@ export default function SiteContentV2Admin() {
       setAboutShortText(s.aboutShortText ?? "");
       setAurelithWebsiteUrl(s.aurelithWebsiteUrl ?? "");
       setAurelianCommunityUrl(s.aurelianCommunityUrl ?? "");
+      setAurelithSocialLinks(Array.isArray(s.aurelithSocialLinks) ? s.aurelithSocialLinks : []);
       setFaqs(data.faqs || []);
 
       if (cohortsRes.ok) {
@@ -75,6 +79,7 @@ export default function SiteContentV2Admin() {
           aboutShortText: aboutShortText.trim(),
           aurelithWebsiteUrl: aurelithWebsiteUrl.trim(),
           aurelianCommunityUrl: aurelianCommunityUrl.trim(),
+          aurelithSocialLinks,
         }),
       });
       const data = await res.json();
@@ -186,18 +191,76 @@ export default function SiteContentV2Admin() {
       <Section title="Verified Ecosystem Links">
         <Text
           label="Official Aurelith Website URL"
-          type="url"
           value={aurelithWebsiteUrl}
           onChange={setAurelithWebsiteUrl}
-          hint="Only displayed on /aurelith when configured with a real https:// URL."
+          placeholder="https://aurelith.com"
+          hint="Always opens externally. Domains without https:// are automatically normalized to https://."
         />
         <Text
           label="Official Aurelian Community URL"
-          type="url"
           value={aurelianCommunityUrl}
           onChange={setAurelianCommunityUrl}
-          hint="Only displayed on /community when configured with a real https:// URL."
+          placeholder="https://community.aurelith.com"
+          hint="Always opens externally. Domains without https:// are automatically normalized to https://."
         />
+        <div className="sm:col-span-2 space-y-3 pt-2">
+          <div className="ii-text-muted text-xs font-medium">Official Aurelith Social Links</div>
+          {aurelithSocialLinks.length > 0 && (
+            <div className="space-y-2">
+              {aurelithSocialLinks.map((item, idx) => (
+                <div
+                  key={`${item.label}-${idx}`}
+                  className="ii-border flex items-center justify-between gap-3 rounded-xl border px-3 py-2 text-xs"
+                >
+                  <div className="min-w-0 truncate">
+                    <span className="ii-heading font-semibold">{item.label}:</span>{" "}
+                    <span className="ii-text-muted">{item.url}</span>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setAurelithSocialLinks(prev => prev.filter((_, i) => i !== idx))
+                    }
+                    className="ii-status-danger rounded-lg border px-2 py-1 text-[11px] font-semibold"
+                  >
+                    Remove
+                  </button>
+                </div>
+              ))}
+            </div>
+          )}
+          <div className="grid gap-3 sm:grid-cols-[1fr_2fr_auto] sm:items-end">
+            <Text
+              label="Platform Label"
+              value={newSocialLabel}
+              onChange={setNewSocialLabel}
+              placeholder="e.g. LinkedIn or X"
+            />
+            <Text
+              label="Social Profile URL"
+              value={newSocialUrl}
+              onChange={setNewSocialUrl}
+              placeholder="https://linkedin.com/company/aurelith"
+            />
+            <button
+              type="button"
+              onClick={() => {
+                if (!newSocialLabel.trim() || !newSocialUrl.trim()) {
+                  return toast.error("Enter both platform label and URL.");
+                }
+                setAurelithSocialLinks(prev => [
+                  ...prev,
+                  { label: newSocialLabel.trim(), url: newSocialUrl.trim() },
+                ]);
+                setNewSocialLabel("");
+                setNewSocialUrl("");
+              }}
+              className="ii-btn-secondary inline-flex items-center justify-center gap-1.5 rounded-xl px-4 py-2.5 text-xs font-semibold"
+            >
+              <Plus className="h-3.5 w-3.5" /> Add Social
+            </button>
+          </div>
+        </div>
       </Section>
 
       <section className="glass rounded-2xl p-5 sm:p-6">

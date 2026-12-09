@@ -1,5 +1,8 @@
 import crypto from "node:crypto";
 import { z } from "zod";
+import { normalizeExternalUrl } from "./url";
+
+export { normalizeExternalUrl };
 
 export const normalizedEmailSchema = z
   .string()
@@ -11,16 +14,18 @@ export const normalizedEmailSchema = z
 export const safeHttpUrlSchema = z
   .string()
   .trim()
-  .url("Enter a valid URL.")
   .max(700)
-  .refine(value => {
-    try {
-      const parsed = new URL(value);
-      return parsed.protocol === "http:" || parsed.protocol === "https:";
-    } catch {
-      return false;
+  .transform((value, ctx) => {
+    const normalized = normalizeExternalUrl(value);
+    if (!normalized) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        message: "Only valid external http:// or https:// URLs are permitted.",
+      });
+      return z.NEVER;
     }
-  }, "Only http:// or https:// URLs are permitted.");
+    return normalized;
+  });
 
 export function normalizeEmail(email: string): string {
   return email.trim().toLowerCase();

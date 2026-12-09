@@ -22,6 +22,7 @@ import Link from "next/link";
 import type { CohortPublicDetail } from "@modules/cohorts/service";
 import type { CohortSectionKey } from "@src/shared/db/schema/ii";
 import { formatInCohortTimezone } from "@src/shared/validation/timezone";
+import { normalizeExternalUrl } from "@src/shared/validation/url";
 import { COHORT_STATUS_CLASS, COHORT_STATUS_LABEL } from "@/components/public/CohortCard";
 import { FaqAccordion } from "@/components/public/FaqAccordion";
 
@@ -269,32 +270,37 @@ export function CohortDetailView({
                     {actions.registrationClosedReason ||
                       "Registration is not currently open for this cohort."}
                   </p>
-                  {(config?.officialGroupLink || config?.officialChannelLink) && (
-                    <div className="flex flex-wrap gap-3">
-                      {config.officialGroupLink && (
-                        <a
-                          href={config.officialGroupLink}
-                          target="_blank"
-                          rel="noreferrer"
-                          className="ii-btn-secondary inline-flex items-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold"
-                        >
-                          <span>Official Cohort Group</span>
-                          <ExternalLink className="h-4 w-4" aria-hidden="true" />
-                        </a>
-                      )}
-                      {config.officialChannelLink && (
-                        <a
-                          href={config.officialChannelLink}
-                          target="_blank"
-                          rel="noreferrer"
-                          className="ii-btn-secondary inline-flex items-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold"
-                        >
-                          <span>Official Cohort Channel</span>
-                          <ExternalLink className="h-4 w-4" aria-hidden="true" />
-                        </a>
-                      )}
-                    </div>
-                  )}
+                  {(() => {
+                    const groupHref = normalizeExternalUrl(config?.officialGroupLink);
+                    const channelHref = normalizeExternalUrl(config?.officialChannelLink);
+                    if (!groupHref && !channelHref) return null;
+                    return (
+                      <div className="flex flex-wrap gap-3">
+                        {groupHref && (
+                          <a
+                            href={groupHref}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="ii-btn-secondary inline-flex items-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold"
+                          >
+                            <span>Official Cohort Group</span>
+                            <ExternalLink className="h-4 w-4" aria-hidden="true" />
+                          </a>
+                        )}
+                        {channelHref && (
+                          <a
+                            href={channelHref}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="ii-btn-secondary inline-flex items-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold"
+                          >
+                            <span>Official Cohort Channel</span>
+                            <ExternalLink className="h-4 w-4" aria-hidden="true" />
+                          </a>
+                        )}
+                      </div>
+                    );
+                  })()}
                 </div>
               )}
             </div>
@@ -455,17 +461,21 @@ export function CohortDetailView({
                       {entry.organisation.approvedDescription}
                     </p>
                   )}
-                  {entry.organisation.websiteUrl && (
-                    <a
-                      href={entry.organisation.websiteUrl}
-                      target="_blank"
-                      rel="noreferrer"
-                      className="ii-text-accent mt-3 inline-flex items-center gap-1.5 text-xs font-medium hover:underline"
-                    >
-                      <span>Visit website</span>
-                      <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
-                    </a>
-                  )}
+                  {(() => {
+                    const orgHref = normalizeExternalUrl(entry.organisation.websiteUrl);
+                    if (!orgHref) return null;
+                    return (
+                      <a
+                        href={orgHref}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="ii-text-accent mt-3 inline-flex items-center gap-1.5 text-xs font-medium hover:underline"
+                      >
+                        <span>Visit website</span>
+                        <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
+                      </a>
+                    );
+                  })()}
                 </div>
               ))}
             </div>
@@ -541,33 +551,43 @@ export function CohortDetailView({
                       </p>
                     )}
 
-                    {(entry.person.websiteUrl || entry.person.socialLinks.length > 0) && (
-                      <div className="mt-3 flex flex-wrap gap-3 text-xs">
-                        {entry.person.websiteUrl && (
-                          <a
-                            href={entry.person.websiteUrl}
-                            target="_blank"
-                            rel="noreferrer"
-                            className="ii-text-accent inline-flex items-center gap-1 hover:underline"
-                          >
-                            <span>Website</span>
-                            <ExternalLink className="h-3 w-3" aria-hidden="true" />
-                          </a>
-                        )}
-                        {entry.person.socialLinks.map((link, idx) => (
-                          <a
-                            key={idx}
-                            href={link.url}
-                            target="_blank"
-                            rel="noreferrer"
-                            className="ii-text-accent inline-flex items-center gap-1 hover:underline"
-                          >
-                            <span>{link.label}</span>
-                            <ExternalLink className="h-3 w-3" aria-hidden="true" />
-                          </a>
-                        ))}
-                      </div>
-                    )}
+                    {(() => {
+                      const personWebsite = normalizeExternalUrl(entry.person.websiteUrl);
+                      const validSocials = entry.person.socialLinks
+                        .map(link => ({
+                          label: link.label,
+                          url: normalizeExternalUrl(link.url),
+                        }))
+                        .filter((link): link is { label: string; url: string } => Boolean(link.url));
+                      if (!personWebsite && validSocials.length === 0) return null;
+                      return (
+                        <div className="mt-3 flex flex-wrap gap-3 text-xs">
+                          {personWebsite && (
+                            <a
+                              href={personWebsite}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="ii-text-accent inline-flex items-center gap-1 hover:underline"
+                            >
+                              <span>Website</span>
+                              <ExternalLink className="h-3 w-3" aria-hidden="true" />
+                            </a>
+                          )}
+                          {validSocials.map((link, idx) => (
+                            <a
+                              key={idx}
+                              href={link.url}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="ii-text-accent inline-flex items-center gap-1 hover:underline"
+                            >
+                              <span>{link.label}</span>
+                              <ExternalLink className="h-3 w-3" aria-hidden="true" />
+                            </a>
+                          ))}
+                        </div>
+                      );
+                    })()}
                   </div>
                 );
               })}

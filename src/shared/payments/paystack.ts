@@ -1,10 +1,41 @@
 import crypto from "node:crypto";
-import { getCanonicalEnv } from "../config/env";
-import { ValidationError, ConfigurationError } from "../errors";
+import { AppError, ValidationError, ConfigurationError } from "../errors";
 
 export const APP_ID = process.env.APPLET_ID || "b40079ee-3b8a-41d9-b35e-5ba8e46f077a";
 export const APP_NAME = "IDEATE & INNOVATE";
 export const APP_SLUG = "ideate-and-innovate";
+
+const PAYSTACK_TIMEOUT_MS = 15000;
+
+async function fetchPaystack(
+  url: string,
+  init: RequestInit,
+  actionLabel: string,
+): Promise<Response> {
+  const controller = new AbortController();
+  const timeoutId = setTimeout(() => controller.abort(), PAYSTACK_TIMEOUT_MS);
+  try {
+    return await fetch(url, {
+      ...init,
+      signal: controller.signal,
+    });
+  } catch (err: any) {
+    if (err?.name === "AbortError") {
+      throw new AppError(
+        504,
+        "PAYMENT_GATEWAY_TIMEOUT",
+        `Paystack timed out during ${actionLabel}. Please try again.`,
+      );
+    }
+    throw new AppError(
+      502,
+      "PAYMENT_GATEWAY_ERROR",
+      `Unable to connect to Paystack during ${actionLabel}. Please try again shortly.`,
+    );
+  } finally {
+    clearTimeout(timeoutId);
+  }
+}
 
 export type InitializePaymentInput = {
   reference: string;
@@ -101,7 +132,16 @@ export class PaystackAdapter implements PaymentProviderAdapter {
 
   async initializePayment(input: InitializePaymentInput): Promise<InitializePaymentResult> {
     const secretKey = this.getSecretKey();
-    const currency = input.currency || "NGN";
+    const currency = (input.currency || "NGN").trim().toUpperCase();
+    const amountMinor = Math.round(Number(input.amountMinor));
+
+    if (!Number.isFinite(amountMinor) || amountMinor < 100) {
+      throw new ValidationError("Contribution amount must be at least 100 minor units.");
+    }
+
+    if (!isValidHttpUrl(input.callbackUrl)) {
+      throw new ValidationError("A valid callback URL is required for Paystack checkout.");
+    }
 
     // Format & validate split code if supplied
     const splitCode = input.splitCode?.trim() || null;
@@ -123,7 +163,7 @@ export class PaystackAdapter implements PaymentProviderAdapter {
     const requestPayload: Record<string, unknown> = {
       reference: input.reference,
       email: input.email,
-      amount: input.amountMinor,
+      amount: amountMinor,
       currency,
       callback_url: input.callbackUrl,
       metadata,
@@ -134,25 +174,41 @@ export class PaystackAdapter implements PaymentProviderAdapter {
       requestPayload.split_code = splitCode;
     }
 
-    const response = await fetch("https://api.paystack.co/transaction/initialize", {
-      method: "POST",
-      headers: {
-        Authorization: `Bearer ${secretKey}`,
-        "Content-Type": "application/json",
+    const response = await fetchPaystack(
+      "https://api.paystack.co/transaction/initialize",
+      {
+        method: "POST",
+        headers: {
+          Authorization: `Bearer ${secretKey}`,
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify(requestPayload),
       },
-      body: JSON.stringify(requestPayload),
-    });
+      "payment initialization",
+    );
 
     const data = await response.json().catch(() => null);
     if (!response.ok || !data?.status) {
       const msg = data?.message || response.statusText || "Unknown Paystack initialization error";
+      if (response.status >= 500) {
+        throw new AppError(502, "PAYMENT_GATEWAY_ERROR", `Paystack gateway error: ${msg}`);
+      }
       throw new ValidationError(`Paystack initialization failed: ${msg}`);
     }
 
+    const authorizationUrl = data?.data?.authorization_url;
+    if (!isValidHttpUrl(authorizationUrl, false)) {
+      throw new AppError(
+        502,
+        "PAYMENT_GATEWAY_ERROR",
+        "Paystack returned an invalid checkout URL.",
+      );
+    }
+
     return {
-      authorizationUrl: data.data.authorization_url,
-      accessCode: data.data.access_code,
-      reference: data.data.reference,
+      authorizationUrl,
+      accessCode: String(data.data.access_code || ""),
+      reference: String(data.data.reference || input.reference),
       splitCodeUsed: splitCode,
     };
   }
@@ -161,18 +217,24 @@ export class PaystackAdapter implements PaymentProviderAdapter {
     const secretKey = this.getSecretKey();
     const encodedRef = encodeURIComponent(reference);
 
-    const response = await fetch(`https://api.paystack.co/transaction/verify/${encodedRef}`, {
-      method: "GET",
-      headers: {
-        Authorization: `Bearer ${secretKey}`,
+    const response = await fetchPaystack(
+      `https://api.paystack.co/transaction/verify/${encodedRef}`,
+      {
+        method: "GET",
+        headers: {
+          Authorization: `Bearer ${secretKey}`,
+        },
       },
-    });
+      "payment verification",
+    );
 
     const data = await response.json().catch(() => null);
     if (!response.ok || !data?.status) {
-      throw new ValidationError(
-        `Paystack verification failed: ${data?.message || response.statusText || "Transaction not found"}`,
-      );
+      const msg = data?.message || response.statusText || "Transaction not found";
+      if (response.status >= 500) {
+        throw new AppError(502, "PAYMENT_GATEWAY_ERROR", `Paystack verification error: ${msg}`);
+      }
+      throw new ValidationError(`Paystack verification failed: ${msg}`);
     }
 
     const tx = data.data;

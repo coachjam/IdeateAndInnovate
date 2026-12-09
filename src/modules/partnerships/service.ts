@@ -1,17 +1,15 @@
 import crypto from "node:crypto";
-import { and, desc, eq, ilike, or } from "drizzle-orm";
+import { and, desc, eq, ilike, inArray, or } from "drizzle-orm";
+import { buildAppUrl, resolvePublicAppUrl } from "../../shared/config/env";
 import { getIiDb, withTransaction } from "../../shared/db";
 import {
-  iiCohortInvitationSettings,
   iiPartnershipApplications,
   iiPartnershipContributions,
   iiPartnershipNotes,
   iiPartnershipPayments,
   iiPaymentSettings,
   iiPaymentWebhookEvents,
-  type IiPartnershipApplication,
   type IiPartnershipPayment,
-  type IiPaymentSetting,
 } from "../../shared/db/schema/iiTablesPhase7";
 import type {
   PartnershipType,
@@ -24,8 +22,6 @@ import type {
 import { iiCohorts, iiOrganisations, iiCohortOrganisations } from "../../shared/db/schema/ii";
 import {
   APP_ID,
-  APP_NAME,
-  APP_SLUG,
   isValidHttpUrl,
   isValidSplitCode,
   paystackAdapter,
@@ -36,6 +32,9 @@ import {
   NotFoundError,
   ValidationError,
 } from "../../shared/errors";
+import { normalizeExternalUrl } from "../../shared/validation";
+import { getIiMemoryStore } from "../administration/memoryStore";
+import { getSiteSettings } from "../content/service";
 import { recordAuditEvent } from "../audit";
 
 // ==============================================================================
@@ -88,12 +87,23 @@ export async function getPaymentSettings(): Promise<PaymentSettingsDTO> {
   const db = await getIiDb();
 
   if (!db) {
+    const defaultWebhook = buildAppUrl("/api/webhooks/paystack");
+    const defaultCallback = buildAppUrl("/partner-with-us/status");
+    const useEnvWebhook =
+      !memoryStore.settings.webhookUrl ||
+      memoryStore.settings.webhookUrl === "http://localhost:3000/api/webhooks/paystack";
+    const useEnvCallback =
+      !memoryStore.settings.fallbackCallbackUrl ||
+      memoryStore.settings.fallbackCallbackUrl === "http://localhost:3000/partner-with-us/status";
+
     return {
       id: memoryStore.settings.id,
       provider: memoryStore.settings.provider,
-      webhookUrl: memoryStore.settings.webhookUrl,
+      webhookUrl: useEnvWebhook ? defaultWebhook : memoryStore.settings.webhookUrl,
       webhookUrlCode: memoryStore.settings.webhookUrlCode,
-      fallbackCallbackUrl: memoryStore.settings.fallbackCallbackUrl,
+      fallbackCallbackUrl: useEnvCallback
+        ? defaultCallback
+        : memoryStore.settings.fallbackCallbackUrl,
       splitCode: memoryStore.settings.splitCode,
       lastWebhookCheckAt: memoryStore.settings.lastWebhookCheckAt?.toISOString() || null,
       lastWebhookCheckStatus: memoryStore.settings.lastWebhookCheckStatus,
@@ -112,12 +122,8 @@ export async function getPaymentSettings(): Promise<PaymentSettingsDTO> {
     .limit(1);
 
   if (!rows[0]) {
-    const defaultWebhook = process.env.NEXT_PUBLIC_APP_URL
-      ? `${process.env.NEXT_PUBLIC_APP_URL}/api/webhooks/paystack`
-      : "http://localhost:3000/api/webhooks/paystack";
-    const defaultCallback = process.env.NEXT_PUBLIC_APP_URL
-      ? `${process.env.NEXT_PUBLIC_APP_URL}/partner-with-us/status`
-      : "http://localhost:3000/partner-with-us/status";
+    const defaultWebhook = buildAppUrl("/api/webhooks/paystack");
+    const defaultCallback = buildAppUrl("/partner-with-us/status");
 
     return {
       provider: "paystack",
@@ -347,6 +353,58 @@ export async function testWebhookReachability(urlToTest?: string) {
 // 2. Partnership Application & Payment Initialization
 // ==============================================================================
 
+const UUID_REGEX =
+  /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const VALID_PARTNERSHIP_TYPES = new Set<PartnershipType>(["partner", "sponsor", "affiliate"]);
+const VALID_CONTRIBUTION_TYPES = new Set<ContributionType>(["free", "monetary", "in_kind"]);
+
+async function resolveOptionalCohortId(
+  rawCohortId: string | null | undefined,
+  db: Awaited<ReturnType<typeof getIiDb>>,
+): Promise<string | null> {
+  if (!rawCohortId || !rawCohortId.trim()) return null;
+  const candidate = rawCohortId.trim();
+  const slugCandidates = candidate.startsWith("cohort-")
+    ? [candidate, candidate.slice("cohort-".length)]
+    : [candidate];
+
+  if (!db) {
+    const store = getIiMemoryStore();
+    const match = store.cohorts.find(
+      c => c.id === candidate || slugCandidates.includes(c.slug),
+    );
+    if (match) return match.id;
+    if (UUID_REGEX.test(candidate)) return candidate;
+    throw new ValidationError(
+      "The selected cohort was not found. Please refresh and choose a valid cohort.",
+    );
+  }
+
+  if (UUID_REGEX.test(candidate)) {
+    const [row] = await db
+      .select({ id: iiCohorts.id })
+      .from(iiCohorts)
+      .where(eq(iiCohorts.id, candidate))
+      .limit(1);
+    if (row) return row.id;
+  }
+
+  const [bySlug] = await db
+    .select({ id: iiCohorts.id })
+    .from(iiCohorts)
+    .where(inArray(iiCohorts.slug, slugCandidates))
+    .limit(1);
+
+  if (!bySlug) {
+    throw new ValidationError(
+      "The selected cohort was not found. Please refresh and choose a valid cohort.",
+    );
+  }
+
+  return bySlug.id;
+}
+
 export async function submitPartnershipApplication(input: {
   cohortId?: string | null;
   partnershipType: PartnershipType;
@@ -365,15 +423,118 @@ export async function submitPartnershipApplication(input: {
   inKindDescription?: string;
   callbackUrl?: string;
 }) {
-  const settings = await getPaymentSettings();
-  const normalizedOrgName = input.organisationName.trim().toLowerCase();
-  const ref = `II-PARTNER-${crypto.randomBytes(4).toString("hex").toUpperCase()}`;
-  const db = await getIiDb();
+  if (!VALID_PARTNERSHIP_TYPES.has(input.partnershipType)) {
+    throw new ValidationError("Please select a valid partnership track (Partner, Sponsor, or Affiliate).");
+  }
+  if (!VALID_CONTRIBUTION_TYPES.has(input.contributionType)) {
+    throw new ValidationError("Please select a valid contribution track.");
+  }
 
-  // Resolve split code and callback URL
+  const organisationName = (input.organisationName || "").trim();
+  if (organisationName.length < 2) {
+    throw new ValidationError("Official organisation name is required.");
+  }
+
+  const contactName = (input.contactName || "").trim();
+  if (contactName.length < 2) {
+    throw new ValidationError("Contact person name is required.");
+  }
+
+  const contactEmail = (input.contactEmail || "").trim().toLowerCase();
+  if (!EMAIL_REGEX.test(contactEmail)) {
+    throw new ValidationError("Please provide a valid official email address.");
+  }
+
+  const organisationDescription = (input.organisationDescription || "").trim();
+  if (organisationDescription.length < 5) {
+    throw new ValidationError("Please provide a short description of your organisation.");
+  }
+
+  let normalizedWebsiteUrl: string | null = null;
+  if (input.websiteUrl && input.websiteUrl.trim()) {
+    normalizedWebsiteUrl = normalizeExternalUrl(input.websiteUrl);
+    if (!normalizedWebsiteUrl) {
+      throw new ValidationError(
+        "Please enter a valid organisation website URL (e.g. https://example.com).",
+      );
+    }
+  }
+
+  let normalizedLogoUrl: string | null = null;
+  if (input.logoAssetUrl && input.logoAssetUrl.trim()) {
+    normalizedLogoUrl = normalizeExternalUrl(input.logoAssetUrl);
+    if (!normalizedLogoUrl) {
+      throw new ValidationError("Organisation logo URL must be a valid HTTP or HTTPS URL.");
+    }
+  }
+
+  const normalizedSocialLinks: Array<{ label: string; url: string }> = [];
+  if (Array.isArray(input.socialLinks)) {
+    for (const item of input.socialLinks) {
+      const url = item?.url?.trim();
+      const label = item?.label?.trim() || "Social";
+      if (!url) continue;
+      const cleanUrl = normalizeExternalUrl(url);
+      if (!cleanUrl) {
+        throw new ValidationError(`Please enter a valid URL for "${label}".`);
+      }
+      normalizedSocialLinks.push({ label, url: cleanUrl });
+    }
+  }
+
+  const inKindDescription = (input.inKindDescription || "").trim();
+  if (input.contributionType === "in_kind" && inKindDescription.length < 5) {
+    throw new ValidationError("Please describe your in-kind or asset contribution.");
+  }
+
+  const [settings, siteSettings, db] = await Promise.all([
+    getPaymentSettings(),
+    getSiteSettings(),
+    getIiDb(),
+  ]);
+
+  const resolvedCohortId = await resolveOptionalCohortId(input.cohortId, db);
+  const currency = (siteSettings.defaultCurrency || "NGN").trim().toUpperCase();
+  const configuredMinMinor =
+    typeof siteSettings.defaultMinimumContributionKobo === "number" &&
+    siteSettings.defaultMinimumContributionKobo >= 0
+      ? siteSettings.defaultMinimumContributionKobo
+      : 100000;
+  const effectiveMinMinor = Math.max(configuredMinMinor, 100);
+
+  let amountMinorToCharge: number | null = null;
+  if (input.contributionType === "monetary") {
+    const rawAmount =
+      input.proposedAmountMinor !== undefined && input.proposedAmountMinor !== null
+        ? Number(input.proposedAmountMinor)
+        : effectiveMinMinor;
+    amountMinorToCharge = Math.round(rawAmount);
+
+    if (!Number.isFinite(amountMinorToCharge) || amountMinorToCharge < effectiveMinMinor) {
+      const displayMin =
+        currency === "NGN"
+          ? `₦${(effectiveMinMinor / 100).toLocaleString()} (${effectiveMinMinor.toLocaleString()} kobo)`
+          : `${currency} ${(effectiveMinMinor / 100).toLocaleString()}`;
+      throw new ValidationError(`Minimum partnership contribution is ${displayMin}.`);
+    }
+  }
+
+  const normalizedOrgName = organisationName.toLowerCase();
+  const ref = `II-PARTNER-${crypto.randomBytes(4).toString("hex").toUpperCase()}`;
   const splitCode = settings.splitCode || null;
-  const fallbackCallback = settings.fallbackCallbackUrl || `${process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000"}/partner-with-us/status`;
-  const resolvedCallback = input.callbackUrl?.trim() || fallbackCallback;
+
+  const explicitCallback = input.callbackUrl?.trim();
+  const configuredFallback = settings.fallbackCallbackUrl?.trim();
+  const publicOrigin = resolvePublicAppUrl();
+  const fallbackCallback =
+    configuredFallback &&
+    isValidHttpUrl(configuredFallback) &&
+    (!configuredFallback.includes("localhost") || publicOrigin.includes("localhost"))
+      ? configuredFallback
+      : buildAppUrl("/partner-with-us/status");
+
+  const resolvedCallback =
+    explicitCallback && isValidHttpUrl(explicitCallback) ? explicitCallback : fallbackCallback;
 
   if (!db) {
     // In-memory fallback
@@ -384,28 +545,30 @@ export async function submitPartnershipApplication(input: {
     let authUrl: string | null = null;
     let paystackRef: string | null = null;
 
-    if (input.contributionType === "monetary") {
-      const amount = input.proposedAmountMinor || 100000;
-      if (amount < 100000) {
-        throw new ValidationError("Minimum partnership contribution is ₦1,000 (100,000 kobo).");
-      }
+    if (input.contributionType === "monetary" && amountMinorToCharge !== null) {
       paystackRef = `PS-PARTNER-${crypto.randomBytes(6).toString("hex").toUpperCase()}`;
       try {
         const init = await paystackAdapter.initializePayment({
           reference: paystackRef,
-          email: input.contactEmail.trim().toLowerCase(),
-          amountMinor: amount,
-          currency: "NGN",
+          email: contactEmail,
+          amountMinor: amountMinorToCharge,
+          currency,
           callbackUrl: resolvedCallback,
           splitCode,
           metadata: {
             applicationId: appId,
             reference: ref,
-            contactName: input.contactName.trim(),
+            contactName,
           },
         });
         authUrl = init.authorizationUrl;
-      } catch {
+      } catch (err) {
+        const isMockTestKey =
+          (process.env.NODE_ENV === "test" || process.env.VITEST === "true") &&
+          (process.env.PAYSTACK_SECRET_KEY || "").startsWith("sk_test_mock");
+        if (!isMockTestKey) {
+          throw err;
+        }
         authUrl = `https://checkout.paystack.com/test-mock-${paystackRef}`;
       }
 
@@ -414,8 +577,8 @@ export async function submitPartnershipApplication(input: {
         applicationId: appId,
         provider: "paystack",
         providerReference: paystackRef,
-        amountMinor: amount,
-        currency: "NGN",
+        amountMinor: amountMinorToCharge,
+        currency,
         paymentStatus: "initialized",
         splitCode,
         createdAt: new Date(),
@@ -425,11 +588,19 @@ export async function submitPartnershipApplication(input: {
     memoryStore.applications.set(appId, {
       id: appId,
       applicationReference: ref,
-      organisationName: input.organisationName.trim(),
+      cohortId: resolvedCohortId,
+      organisationName,
+      websiteUrl: normalizedWebsiteUrl,
+      socialLinks: normalizedSocialLinks,
+      logoAssetId: input.logoAssetId || null,
+      logoAssetUrl: normalizedLogoUrl,
       partnershipType: input.partnershipType,
       contributionType: input.contributionType,
-      contactName: input.contactName.trim(),
-      contactEmail: input.contactEmail.trim().toLowerCase(),
+      contactName,
+      contactEmail,
+      contactPhone: input.contactPhone?.trim() || "",
+      organisationDescription,
+      proposal: input.proposal || {},
       applicationStatus: initialStatus,
       createdAt: new Date(),
     });
@@ -456,12 +627,12 @@ export async function submitPartnershipApplication(input: {
       await tx!
         .update(iiOrganisations)
         .set({
-          officialName: input.organisationName.trim(),
-          websiteUrl: input.websiteUrl || null,
-          officialSocialLinks: input.socialLinks || [],
+          officialName: organisationName,
+          websiteUrl: normalizedWebsiteUrl,
+          officialSocialLinks: normalizedSocialLinks,
           logoAssetId: input.logoAssetId || null,
-          logoAssetUrl: input.logoAssetUrl || null,
-          approvedDescription: input.organisationDescription.trim(),
+          logoAssetUrl: normalizedLogoUrl,
+          approvedDescription: organisationDescription,
           updatedAt: new Date(),
         })
         .where(eq(iiOrganisations.id, orgId));
@@ -469,13 +640,13 @@ export async function submitPartnershipApplication(input: {
       const insertedOrg = await tx!
         .insert(iiOrganisations)
         .values({
-          officialName: input.organisationName.trim(),
+          officialName: organisationName,
           normalizedName: normalizedOrgName,
-          websiteUrl: input.websiteUrl || null,
-          officialSocialLinks: input.socialLinks || [],
+          websiteUrl: normalizedWebsiteUrl,
+          officialSocialLinks: normalizedSocialLinks,
           logoAssetId: input.logoAssetId || null,
-          logoAssetUrl: input.logoAssetUrl || null,
-          approvedDescription: input.organisationDescription.trim(),
+          logoAssetUrl: normalizedLogoUrl,
+          approvedDescription: organisationDescription,
           profileStatus: "draft",
         })
         .returning({ id: iiOrganisations.id });
@@ -490,13 +661,13 @@ export async function submitPartnershipApplication(input: {
       .values({
         applicationReference: ref,
         organisationId: orgId,
-        cohortId: input.cohortId || null,
+        cohortId: resolvedCohortId,
         partnershipType: input.partnershipType,
         contributionType: input.contributionType,
-        contactName: input.contactName.trim(),
-        contactEmail: input.contactEmail.trim().toLowerCase(),
+        contactName,
+        contactEmail,
         contactPhone: input.contactPhone?.trim() || "",
-        organisationDescription: input.organisationDescription.trim(),
+        organisationDescription,
         proposal: input.proposal || {},
         applicationStatus: initialStatus,
       })
@@ -507,35 +678,31 @@ export async function submitPartnershipApplication(input: {
     await tx!.insert(iiPartnershipContributions).values({
       applicationId: appId,
       contributionType: input.contributionType,
-      proposedAmountMinor: input.proposedAmountMinor || null,
-      currency: "NGN",
-      minimumAtSubmissionMinor: 100000,
-      inKindDescription: input.inKindDescription || null,
+      proposedAmountMinor: amountMinorToCharge,
+      currency,
+      minimumAtSubmissionMinor: effectiveMinMinor,
+      inKindDescription: inKindDescription || null,
       assessmentStatus: "pending",
     });
 
     let authorizationUrl: string | null = null;
     let paystackRef: string | null = null;
 
-    if (input.contributionType === "monetary") {
-      const amount = input.proposedAmountMinor || 100000;
-      if (amount < 100000) {
-        throw new ValidationError("Minimum partnership contribution is ₦1,000 (100,000 kobo).");
-      }
+    if (input.contributionType === "monetary" && amountMinorToCharge !== null) {
       paystackRef = `PS-PARTNER-${crypto.randomBytes(6).toString("hex").toUpperCase()}`;
 
       // Initialize Paystack transaction carrying permanent application identity
       const initResult = await paystackAdapter.initializePayment({
         reference: paystackRef,
-        email: input.contactEmail.trim().toLowerCase(),
-        amountMinor: amount,
-        currency: "NGN",
+        email: contactEmail,
+        amountMinor: amountMinorToCharge,
+        currency,
         callbackUrl: resolvedCallback,
         splitCode,
         metadata: {
           applicationId: appId,
           reference: ref,
-          contactName: input.contactName.trim(),
+          contactName,
         },
       });
 
@@ -545,8 +712,8 @@ export async function submitPartnershipApplication(input: {
         applicationId: appId,
         provider: "paystack",
         providerReference: paystackRef,
-        amountMinor: amount,
-        currency: "NGN",
+        amountMinor: amountMinorToCharge,
+        currency,
         paymentStatus: "initialized",
         splitCode: initResult.splitCodeUsed || null,
         initializationPayloadReference: initResult.accessCode,
@@ -561,7 +728,7 @@ export async function submitPartnershipApplication(input: {
         applicationReference: ref,
         partnershipType: input.partnershipType,
         contributionType: input.contributionType,
-        cohortId: input.cohortId || null,
+        cohortId: resolvedCohortId,
         splitCodeUsed: splitCode,
         paystackReference: paystackRef,
       },
@@ -1003,7 +1170,9 @@ export async function listPartnershipApplications(filter?: {
   }
 
   const conditions: any[] = [];
-  if (filter?.cohortId) conditions.push(eq(iiPartnershipApplications.cohortId, filter.cohortId));
+  if (filter?.cohortId && UUID_REGEX.test(filter.cohortId)) {
+    conditions.push(eq(iiPartnershipApplications.cohortId, filter.cohortId));
+  }
   if (filter?.status) conditions.push(eq(iiPartnershipApplications.applicationStatus, filter.status));
   if (filter?.type) conditions.push(eq(iiPartnershipApplications.partnershipType, filter.type));
   if (filter?.contributionType) conditions.push(eq(iiPartnershipApplications.contributionType, filter.contributionType));
@@ -1055,12 +1224,17 @@ export async function reviewPartnershipApplication(
 
   if (!db) {
     const app = memoryStore.applications.get(applicationId);
-    if (app) app.applicationStatus = newStatus;
+    if (!app) throw new NotFoundError("Partnership application not found.");
+    app.applicationStatus = newStatus;
     return;
   }
 
+  if (!UUID_REGEX.test(applicationId)) {
+    throw new NotFoundError("Partnership application not found.");
+  }
+
   await withTransaction(async tx => {
-    await tx!
+    const updated = await tx!
       .update(iiPartnershipApplications)
       .set({
         applicationStatus: newStatus,
@@ -1068,9 +1242,14 @@ export async function reviewPartnershipApplication(
         reviewedAt: new Date(),
         updatedAt: new Date(),
       })
-      .where(eq(iiPartnershipApplications.id, applicationId));
+      .where(eq(iiPartnershipApplications.id, applicationId))
+      .returning({ id: iiPartnershipApplications.id });
 
-    if (notes) {
+    if (!updated[0]) {
+      throw new NotFoundError("Partnership application not found.");
+    }
+
+    if (notes && notes.trim()) {
       await tx!.insert(iiPartnershipNotes).values({
         applicationId,
         authorAdminId: adminId,
@@ -1092,8 +1271,13 @@ export async function publishPartnershipOrganisation(applicationId: string, admi
   const db = await getIiDb();
   if (!db) {
     const app = memoryStore.applications.get(applicationId);
-    if (app) app.applicationStatus = "published";
+    if (!app) throw new NotFoundError("Partnership application not found.");
+    app.applicationStatus = "published";
     return;
+  }
+
+  if (!UUID_REGEX.test(applicationId)) {
+    throw new NotFoundError("Partnership application not found.");
   }
 
   const appRow = await db

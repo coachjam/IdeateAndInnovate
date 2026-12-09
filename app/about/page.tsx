@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
-import { ArrowRight, Compass, Handshake, Lightbulb, Sparkles, Users } from "lucide-react";
+import { ArrowRight, Compass, ExternalLink, Handshake, Lightbulb, Sparkles, Users } from "lucide-react";
 import Link from "next/link";
 import { getSiteSettings } from "@modules/content/service";
+import { normalizeExternalUrl } from "@src/shared/validation/url";
 import { PageShell } from "@/components/programs/SiteHeader";
 import { SITE_NAME } from "@server/seo";
 
@@ -16,6 +17,7 @@ export const metadata: Metadata = {
 
 export default async function AboutPage() {
   const settings = await getSiteSettings();
+  const aurelithWebsiteUrl = normalizeExternalUrl(settings.aurelithWebsiteUrl);
 
   return (
     <PageShell>
@@ -50,13 +52,26 @@ export default async function AboutPage() {
             <p className="ii-text-muted mt-3 text-sm leading-7">
               I&amp;I is operated by Aurelith — grounding bold youth experimentation in enduring craftsmanship. Cohorts run on a clear lifecycle from registration and attendance through project showcases and verified certificates.
             </p>
-            <Link
-              href="/aurelith"
-              className="ii-text-accent mt-4 inline-flex items-center gap-1.5 text-sm font-medium hover:underline"
-            >
-              <span>Read about Aurelith</span>
-              <ArrowRight className="h-4 w-4" aria-hidden="true" />
-            </Link>
+            <div className="mt-4 flex flex-wrap gap-4">
+              <Link
+                href="/aurelith"
+                className="ii-text-accent inline-flex items-center gap-1.5 text-sm font-medium hover:underline"
+              >
+                <span>Read about Aurelith</span>
+                <ArrowRight className="h-4 w-4" aria-hidden="true" />
+              </Link>
+              {aurelithWebsiteUrl && (
+                <a
+                  href={aurelithWebsiteUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="ii-text-accent inline-flex items-center gap-1.5 text-sm font-medium hover:underline"
+                >
+                  <span>Visit Aurelith</span>
+                  <ExternalLink className="h-4 w-4" aria-hidden="true" />
+                </a>
+              )}
+            </div>
           </div>
         </div>
 

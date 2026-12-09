@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { ArrowRight, ExternalLink, Layers, Sparkles } from "lucide-react";
 import Link from "next/link";
 import { getSiteSettings } from "@modules/content/service";
+import { normalizeExternalUrl } from "@src/shared/validation/url";
 import { PageShell } from "@/components/programs/SiteHeader";
 import { SITE_NAME } from "@server/seo";
 
@@ -16,8 +17,13 @@ export const metadata: Metadata = {
 
 export default async function AurelithPage() {
   const settings = await getSiteSettings();
-  const hasOfficialUrl = Boolean(settings.aurelithWebsiteUrl.trim());
-  const socialLinks = settings.aurelithSocialLinks ?? [];
+  const officialAurelithUrl = normalizeExternalUrl(settings.aurelithWebsiteUrl);
+  const socialLinks = (settings.aurelithSocialLinks ?? [])
+    .map(link => ({
+      label: link.label,
+      url: normalizeExternalUrl(link.url),
+    }))
+    .filter((link): link is { label: string; url: string } => Boolean(link.url));
 
   return (
     <PageShell>
@@ -58,27 +64,29 @@ export default async function AurelithPage() {
           <h2 className="ii-heading font-display text-2xl font-semibold">
             Visit Aurelith
           </h2>
-          {hasOfficialUrl ? (
+          {officialAurelithUrl || socialLinks.length > 0 ? (
             <>
               <p className="ii-text-muted mt-2 max-w-xl text-sm leading-6">
                 Explore Aurelith&apos;s broader work, ecosystem initiatives, and official channels.
               </p>
               <div className="mt-5 flex flex-wrap gap-3">
-                <a
-                  href={settings.aurelithWebsiteUrl}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="ii-btn-primary inline-flex items-center gap-2 rounded-xl px-6 py-3 text-sm font-semibold"
-                >
-                  <span>Visit Aurelith</span>
-                  <ExternalLink className="h-4 w-4" aria-hidden="true" />
-                </a>
+                {officialAurelithUrl && (
+                  <a
+                    href={officialAurelithUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="ii-btn-primary inline-flex items-center gap-2 rounded-xl px-6 py-3 text-sm font-semibold"
+                  >
+                    <span>Visit Aurelith</span>
+                    <ExternalLink className="h-4 w-4" aria-hidden="true" />
+                  </a>
+                )}
                 {socialLinks.map((link, idx) => (
                   <a
                     key={idx}
                     href={link.url}
                     target="_blank"
-                    rel="noreferrer"
+                    rel="noopener noreferrer"
                     className="ii-btn-secondary inline-flex items-center gap-2 rounded-xl px-5 py-3 text-sm font-semibold"
                   >
                     <span>{link.label}</span>

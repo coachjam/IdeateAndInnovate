@@ -1,5 +1,5 @@
 import crypto from "node:crypto";
-import { beforeEach, describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import {
   APP_ID,
   APP_NAME,
@@ -8,6 +8,8 @@ import {
   isValidSplitCode,
   paystackAdapter,
 } from "../../shared/payments/paystack";
+import { normalizeExternalUrl } from "../../shared/validation/url";
+import { POST as submitPartnershipRoute } from "../../../app/api/public/partnerships/submit/route";
 import {
   getPaymentSettings,
   processPaystackWebhook,
@@ -16,7 +18,7 @@ import {
   updatePaymentSettings,
   verifyAndRecoverPayment,
 } from "./service";
-import { AuthenticationError, ValidationError } from "../../shared/errors";
+import { AppError, AuthenticationError, ValidationError } from "../../shared/errors";
 
 describe("Phase 7 — Paystack Integration, Security, & Settlement Suite", () => {
   const originalEnv = process.env;
@@ -382,4 +384,109 @@ describe("Phase 7 — Paystack Integration, Security, & Settlement Suite", () =>
     expect(result).toBeDefined();
     expect(typeof result.latencyMs).toBe("number");
   }, 10000);
+
+  // --------------------------------------------------------------------------
+  // Scenario 20: External URL normalization safety
+  // --------------------------------------------------------------------------
+  it("Scenario 20: Normalizes bare domains and rejects internal paths or unsafe schemes", () => {
+    expect(normalizeExternalUrl("aurelith.com")).toBe("https://aurelith.com/");
+    expect(normalizeExternalUrl("https://aurelian.community/join")).toBe(
+      "https://aurelian.community/join",
+    );
+    expect(normalizeExternalUrl("/aurelith")).toBeNull();
+    expect(normalizeExternalUrl("#section")).toBeNull();
+    expect(normalizeExternalUrl("javascript:alert(1)")).toBeNull();
+    expect(normalizeExternalUrl("data:text/html,<script>")).toBeNull();
+  });
+
+  // --------------------------------------------------------------------------
+  // Scenario 21: Cohort slug resolution & invalid cohort rejection
+  // --------------------------------------------------------------------------
+  it("Scenario 21: Resolves legacy cohort-1.0 slug cleanly and rejects non-existent cohorts with ValidationError", async () => {
+    const resolved = await submitPartnershipApplication({
+      cohortId: "cohort-1.0",
+      partnershipType: "partner",
+      contributionType: "free",
+      organisationName: "Slug Resolve Ventures",
+      organisationDescription: "Supports cohort 1.0 learners cleanly",
+      contactName: "Ada Lovelace",
+      contactEmail: "ada@slugresolve.com",
+    });
+    expect(resolved.applicationId).toBeDefined();
+    expect(resolved.status).toBe("submitted");
+
+    await expect(
+      submitPartnershipApplication({
+        cohortId: "non-existent-cohort-xyz",
+        partnershipType: "partner",
+        contributionType: "free",
+        organisationName: "Missing Cohort Org",
+        organisationDescription: "Testing non-existent cohort rejection",
+        contactName: "Ada Lovelace",
+        contactEmail: "ada@missing.com",
+      }),
+    ).rejects.toThrow(ValidationError);
+  });
+
+  // --------------------------------------------------------------------------
+  // Scenario 22: Paystack network error mapping (502 instead of 500)
+  // --------------------------------------------------------------------------
+  it("Scenario 22: Maps Paystack fetch network failures to operational AppError (502)", async () => {
+    const fetchSpy = vi
+      .spyOn(globalThis, "fetch")
+      .mockRejectedValueOnce(new TypeError("fetch failed"));
+
+    try {
+      await expect(
+        paystackAdapter.initializePayment({
+          reference: "PS-NET-FAIL-01",
+          email: "net@fail.com",
+          amountMinor: 500000,
+          callbackUrl: "https://example.com/partner-with-us/status",
+        }),
+      ).rejects.toMatchObject({
+        statusCode: 502,
+        code: "PAYMENT_GATEWAY_ERROR",
+      });
+    } finally {
+      fetchSpy.mockRestore();
+    }
+  });
+
+  // --------------------------------------------------------------------------
+  // Scenario 23: Public partnership submit route returns safe 400 on invalid input
+  // --------------------------------------------------------------------------
+  it("Scenario 23: Public submit API route returns 400 ValidationError instead of 500 for missing fields or invalid cohort", async () => {
+    const badCohortReq = new Request("https://example.com/api/public/partnerships/submit", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        cohortId: "cohort-does-not-exist",
+        partnershipType: "sponsor",
+        contributionType: "monetary",
+        organisationName: "Route Test Org",
+        organisationDescription: "Testing route error handling",
+        contactName: "Test User",
+        contactEmail: "test@routetest.org",
+        proposedAmountMinor: 500000,
+      }),
+    });
+
+    const badCohortRes = await submitPartnershipRoute(badCohortReq);
+    const badCohortJson = await badCohortRes.json();
+    expect(badCohortRes.status).toBe(400);
+    expect(badCohortJson.ok).toBe(false);
+    expect(badCohortJson.code).toBe("VALIDATION_ERROR");
+
+    const malformedReq = new Request("https://example.com/api/public/partnerships/submit", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: "{bad json",
+    });
+    const malformedRes = await submitPartnershipRoute(malformedReq);
+    const malformedJson = await malformedRes.json();
+    expect(malformedRes.status).toBe(400);
+    expect(malformedJson.ok).toBe(false);
+    expect(malformedJson.code).toBe("VALIDATION_ERROR");
+  });
 });

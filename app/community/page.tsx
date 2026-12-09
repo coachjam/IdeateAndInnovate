@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Compass, ExternalLink, Info, ShieldAlert, Users } from "lucide-react";
 import Link from "next/link";
 import { getSiteSettings } from "@modules/content/service";
+import { normalizeExternalUrl } from "@src/shared/validation/url";
 import { PageShell } from "@/components/programs/SiteHeader";
 import { SITE_NAME } from "@server/seo";
 
@@ -16,7 +17,7 @@ export const metadata: Metadata = {
 
 export default async function CommunityPage() {
   const settings = await getSiteSettings();
-  const hasCommunityUrl = Boolean(settings.aurelianCommunityUrl.trim());
+  const communityUrl = normalizeExternalUrl(settings.aurelianCommunityUrl);
 
   return (
     <PageShell>
@@ -61,16 +62,16 @@ export default async function CommunityPage() {
             </h2>
           </div>
 
-          {hasCommunityUrl ? (
+          {communityUrl ? (
             <>
               <p className="ii-text-muted mt-2 max-w-xl text-sm leading-6">
                 Proceed to the official external Aurelian Community portal to view current onboarding guidelines and submit a screening application.
               </p>
               <div className="mt-5">
                 <a
-                  href={settings.aurelianCommunityUrl}
+                  href={communityUrl}
                   target="_blank"
-                  rel="noreferrer"
+                  rel="noopener noreferrer"
                   className="ii-btn-primary inline-flex items-center gap-2 rounded-xl px-6 py-3 text-sm font-semibold"
                 >
                   <span>Join Aurelian Community</span>
